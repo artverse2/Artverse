@@ -13,14 +13,16 @@ form{display:grid;gap:16px;max-width:520px}
 input,textarea,select{width:100%;padding:16px;background:#1c1c1a;color:inherit;border:1px solid #eeeae033;font:inherit}
 button{background:none;color:inherit;border:0;border-bottom:1px solid;padding:8px 0;font:600 13px 'Instrument Sans',sans-serif;text-transform:uppercase;letter-spacing:.1em;justify-self:start;cursor:pointer;transition:.2s}button:hover{opacity:.7}button:active{transform:scale(.96)}button:disabled{opacity:.4}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px}
+a{color:inherit}#detail img{display:block;width:100%;max-height:80vh;object-fit:contain}[hidden]{display:none!important}
 .card{background:#1c1c1a;border:1px solid #eeeae022;padding:8px;overflow-wrap:anywhere}.card img{width:100%;aspect-ratio:4/5;object-fit:cover}
 #msg{position:sticky;top:0;background:#eeeae0;color:#121211}#msg:not(:empty){padding:16px}
 </style></head><body>
 <header><span class="logo">ARTVERSE</span><button id="out" hidden>Log out</button></header>
 <div id="msg" role="status"></div>
 <section><h1>The art<br>market</h1><p>Where Creativity Finds Its Audience.</p></section>
+<section id="detail" hidden></section>
 <section id="account"></section>
-<section><h2>Gallery</h2><div id="gallery" class="grid"></div></section>
+<section><h2>Gallery</h2><input id="q" type="search" placeholder="Search title or artist" aria-label="Search"><select id="cat" aria-label="Category"><option value="">All categories</option></select><div id="gallery" class="grid"></div></section>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 const db=supabase.createClient('https://bmvsbzgrnmdlitwlpbgg.supabase.co','sb_publishable_pzGqbM9a62zvKYpivadDeQ_UYq2jBIF');
@@ -29,12 +31,28 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const say=m=>{$('#msg').textContent=m};
 const CATS=['Digital Art','Paintings','Illustrations','Anime Art','Photography','Character Design','Abstract Art','Traditional Art'];
 const url=p=>db.storage.from('previews').getPublicUrl(p).data.publicUrl;
-const card=(a,mine)=>`<div class="card">${a.image_path?`<img src="${esc(url(a.image_path))}" alt="${esc(a.title)}">`:''}<h3>${esc(a.title)}</h3><p>${esc(a.artists?.name)}</p><p>₹${a.price.toLocaleString('en-IN')} · ${esc(a.category)}</p><p>${esc(a.description)}</p>${mine?`<button data-del="${a.id}">Remove</button>`:''}</div>`;
-let user=null;
+const card=(a,mine)=>`<div class="card">${a.image_path?`<img src="${esc(url(a.image_path))}" alt="${esc(a.title)}">`:''}<h3>${esc(a.title)}</h3><p>${esc(a.artists?.name)}</p><p>₹${a.price.toLocaleString('en-IN')} · ${esc(a.category)}</p><p><a href="#art-${a.id}">View artwork</a></p>${mine?`<button data-del="${a.id}">Remove</button>`:''}</div>`;
+let user=null,works=[];
+function detail(){
+  const m=location.hash.match(/^#art-(\d+)$/),box=$('#detail');
+  document.querySelectorAll('section').forEach(x=>x.hidden=m?x!==box:x===box);
+  if(!m)return;
+  const a=works.find(w=>w.id==m[1]);
+  box.innerHTML='<p><a href="#">← Back to gallery</a></p>'+(a?`${a.image_path?`<img src="${esc(url(a.image_path))}" alt="${esc(a.title)}">`:''}<h2>${esc(a.title)}</h2><p>By ${esc(a.artists?.name)}</p><p>${esc(a.artists?.bio)}</p><p>${esc(a.category)}</p><p>${esc(a.description)}</p><h2>₹${a.price.toLocaleString('en-IN')}</h2><p>Online buying is coming soon.</p>`:'<p>Artwork not found.</p>');
+}
+addEventListener('hashchange',()=>{detail();scrollTo(0,0)});
+$('#cat').innerHTML+=CATS.map(c=>`<option>${c}</option>`).join('');
+function show(){
+  const q=$('#q').value.trim().toLowerCase(),c=$('#cat').value;
+  const list=works.filter(a=>(!c||a.category===c)&&(a.title+' '+(a.artists?.name||'')).toLowerCase().includes(q));
+  $('#gallery').innerHTML=list.map(a=>card(a)).join('')||(works.length?'No matching artwork.':'No artwork yet. Be the first to upload.');
+}
+document.addEventListener('input',e=>{if(e.target.id==='q'||e.target.id==='cat')show()});
 
 async function gallery(){
-  const {data,error}=await db.from('artworks').select('*, artists(name)').eq('removed',false).order('created_at',{ascending:false}).limit(60);
-  $('#gallery').innerHTML=error?'Could not load the gallery.':data.map(a=>card(a)).join('')||'No artwork yet. Be the first to upload.';
+  const {data,error}=await db.from('artworks').select('*, artists(name,bio)').eq('removed',false).order('created_at',{ascending:false}).limit(60);
+  if(error){$('#gallery').innerHTML='Could not load the gallery.';return}
+  works=data;show();detail();
 }
 
 async function account(){
