@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ARTVERSE</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif&family=Instrument+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:#121211;color:#eeeae0;font:16px/1.5 'Instrument Sans',sans-serif;color-scheme:dark;max-width:1100px;margin:auto;padding:16px}
+h1,h2,h3,.logo{font-family:'Noto Serif',serif;font-weight:400}h1{font-size:clamp(56px,14vw,124px);line-height:.9;text-transform:uppercase}
+header{display:flex;justify-content:space-between;gap:16px;align-items:center;border-bottom:1px solid #eeeae033;padding-bottom:16px}.logo{font-size:22px;letter-spacing:.15em}
+section{padding:32px 0;border-bottom:1px solid #eeeae022}section>*+*{margin-top:16px}
+form{display:grid;gap:16px;max-width:520px}
+input,textarea,select{width:100%;padding:16px;background:#1c1c1a;color:inherit;border:1px solid #eeeae033;font:inherit}
+button{background:none;color:inherit;border:0;border-bottom:1px solid;padding:8px 0;font:600 13px 'Instrument Sans',sans-serif;text-transform:uppercase;letter-spacing:.1em;justify-self:start;cursor:pointer;transition:.2s}button:hover{opacity:.7}button:active{transform:scale(.96)}button:disabled{opacity:.4}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px}
+.card{background:#1c1c1a;border:1px solid #eeeae022;padding:8px;overflow-wrap:anywhere}.card img{width:100%;aspect-ratio:4/5;object-fit:cover}
+#msg{position:sticky;top:0;background:#eeeae0;color:#121211}#msg:not(:empty){padding:16px}
+</style></head><body>
+<header><span class="logo">ARTVERSE</span><button id="out" hidden>Log out</button></header>
+<div id="msg" role="status"></div>
+<section><h1>The art<br>market</h1><p>Where Creativity Finds Its Audience.</p></section>
+<section id="account"></section>
+<section><h2>Gallery</h2><div id="gallery" class="grid"></div></section>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const db=supabase.createClient('https://bmvsbzgrnmdlitwlpbgg.supabase.co','sb_publishable_pzGqbM9a62zvKYpivadDeQ_UYq2jBIF');
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const say=m=>{$('#msg').textContent=m};
+const CATS=['Digital Art','Paintings','Illustrations','Anime Art','Photography','Character Design','Abstract Art','Traditional Art'];
+const url=p=>db.storage.from('previews').getPublicUrl(p).data.publicUrl;
+const card=(a,mine)=>`<div class="card">${a.image_path?`<img src="${esc(url(a.image_path))}" alt="${esc(a.title)}">`:''}<h3>${esc(a.title)}</h3><p>${esc(a.artists?.name)}</p><p>₹${a.price.toLocaleString('en-IN')} · ${esc(a.category)}</p><p>${esc(a.description)}</p>${mine?`<button data-del="${a.id}">Remove</button>`:''}</div>`;
+let user=null;
+
+async function gallery(){
+  const {data,error}=await db.from('artworks').select('*, artists(name)').eq('removed',false).order('created_at',{ascending:false}).limit(60);
+  $('#gallery').innerHTML=error?'Could not load the gallery.':data.map(a=>card(a)).join('')||'No artwork yet. Be the first to upload.';
+}
+
+async function account(){
+  const box=$('#account');
+  $('#out').hidden=!user;
+  if(!user){
+    box.innerHTML=`<h2>Join or log in</h2><form id="auth"><input name="email" type="email" placeholder="Email" required><input name="password" type="password" placeholder="Password (8+ characters)" minlength="8" required><button value="signup">Create account</button><button value="login">Log in</button></form>`;
+    return;
+  }
+  const {data:me,error}=await db.from('artists').select('*').eq('id',user.id).maybeSingle();
+  if(error){say(error.message);return}
+  if(!me){
+    box.innerHTML=`<h2>Create your artist profile</h2><form id="profile"><input name="name" placeholder="Name" required><input name="username" placeholder="Username" required><input name="location" placeholder="Location"><textarea name="bio" placeholder="Biography"></textarea><button>Save profile</button></form>`;
+    return;
+  }
+  const {data:mine}=await db.from('artworks').select('*').eq('artist_id',user.id).eq('removed',false);
+  box.innerHTML=`<h2>${esc(me.name)}’s studio</h2><form id="upload"><input name="image" type="file" accept="image/*" required><input name="title" placeholder="Title" required><textarea name="description" placeholder="Description"></textarea><select name="category">${CATS.map(c=>`<option>${c}</option>`).join('')}</select><input name="price" type="number" min="1" step="1" placeholder="Price (₹)" required><button>Upload artwork</button></form><div class="grid">${(mine||[]).map(a=>card(a,true)).join('')}</div>`;
+}
+
+const shrink=file=>new Promise((ok,no)=>{
+  const i=new Image();
+  i.onload=()=>{const k=Math.min(1,1000/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);c.toBlob(ok,'image/jpeg',.8)};
+  i.onerror=()=>no(new Error('Use a JPG or PNG image.'));
+  i.src=URL.createObjectURL(file);
+});
+
+document.addEventListener('submit',async e=>{
+  e.preventDefault();
+  const f=e.target,btn=e.submitter||f.querySelector('button'),v=Object.fromEntries(new FormData(f));
+  btn.disabled=true;say('Please wait…');
+  try{
+    if(f.id=='auth'){
+      const login={email:v.email,password:v.password};
+      const {data,error}=btn.value=='signup'?await db.auth.signUp({...login,options:{emailRedirectTo:location.href.split('#')[0]}}):await db.auth.signInWithPassword(login);
+      if(error)throw error;
+      say(data.session?'Welcome!':'Check your email and tap the confirmation link.');
+    }
+    if(f.id=='profile'){
+      const {error}=await db.from('artists').insert({id:user.id,...v});
+      if(error)throw new Error(error.code=='23505'?'That username is taken.':error.message);
+      say('Profile saved.');await account();
+    }
+    if(f.id=='upload'){
+      const path=`${user.id}/${Date.now()}.jpg`;
+      const up=await db.storage.from('previews').upload(path,await shrink(v.image),{contentType:'image/jpeg'});
+      if(up.error)throw up.error;
+      const {error}=await db.from('artworks').insert({artist_id:user.id,title:v.title,description:v.description,category:v.category,price:Number(v.price),image_path:path});
+      if(error)throw error;
+      say('Artwork published.');await account();await gallery();
+    }
+  }catch(err){say(err.message)}
+  btn.disabled=false;
+});
+
+document.addEventListener('click',async e=>{
+  const id=e.target.dataset.del;
+  if(id){
+    const {error}=await db.from('artworks').delete().eq('id',id);
+    say(error?error.message:'Removed.');await account();await gallery();
+  }
+  if(e.target.id=='out'){await db.auth.signOut();say('Logged out.')}
+});
+
+let last;
+db.auth.onAuthStateChange((_,session)=>{
+  user=session?.user||null;
+  if(last!==(user?.id||null)){last=user?.id||null;setTimeout(account)}
+});
+gallery();
+</script></body></html>
