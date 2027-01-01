@@ -24,7 +24,7 @@ small{text-transform:uppercase;letter-spacing:.12em;font-size:11px;color:#9d998f
 .tile{padding:24px 16px;text-align:left;border:1px solid #eeeae022;background:#1c1c1a;justify-self:stretch;font:18px 'Noto Serif',serif;text-transform:none;letter-spacing:0}
 footer{display:flex;justify-content:space-between;padding:32px 0;font-size:13px;color:#9d998f}
 </style></head><body>
-<header><span class="logo">ARTVERSE</span><nav><a href="#about">About</a><a href="#gallery-section">Marketplace</a><a href="#archive">Gallery</a><a href="#account">Studio</a><button id="out" hidden>Log out</button></nav></header>
+<header><span class="logo">ARTVERSE</span><nav><a href="#about">About</a><a href="#gallery-section">Marketplace</a><a href="#archive">Gallery</a><a href="#account">Account</a><button id="out" hidden>Log out</button></nav></header>
 <div id="msg" role="status"></div>
 <section id="about" class="lede"><div><p><small>Independent art · Curated daily</small></p><h1>The art<br>market</h1></div><p>Where Creativity Finds Its Audience. Original work, directly from the artists who make it.</p></section>
 <section id="detail" hidden></section>
@@ -42,13 +42,13 @@ const say=m=>{$('#msg').textContent=m};
 const CATS=['Digital Art','Paintings','Illustrations','Anime Art','Photography','Character Design','Abstract Art','Traditional Art'];
 const url=p=>db.storage.from('previews').getPublicUrl(p).data.publicUrl;
 const card=(a,mine)=>`<div class="card">${a.image_path?`<img src="${esc(url(a.image_path))}" alt="${esc(a.title)}">`:''}<h3>${esc(a.title)}</h3><p>${esc(a.artists?.name)}</p><p>₹${a.price.toLocaleString('en-IN')} · ${esc(a.category)}</p><p><a href="#art-${a.id}">View artwork</a></p>${mine?`<button data-del="${a.id}">Remove</button>`:''}</div>`;
-let user=null,works=[];
+let user=null,works=[],favs=new Map();
 function detail(){
   const m=location.hash.match(/^#art-(\d+)$/),box=$('#detail');
   document.querySelectorAll('section').forEach(x=>x.hidden=m?x!==box:x===box);
   if(!m)return;
-  const a=works.find(w=>w.id==m[1]);
-  box.innerHTML='<p><a href="#">← Back to gallery</a></p>'+(a?`${a.image_path?`<img src="${esc(url(a.image_path))}" alt="${esc(a.title)}">`:''}<h2>${esc(a.title)}</h2><p>By ${esc(a.artists?.name)}</p><p>${esc(a.artists?.bio)}</p><p>${esc(a.category)}</p><p>${esc(a.description)}</p><h2>₹${a.price.toLocaleString('en-IN')}</h2><p>Online buying is coming soon.</p>`:'<p>Artwork not found.</p>');
+  const a=works.find(w=>w.id==m[1])||favs.get(Number(m[1]));
+  box.innerHTML='<p><a href="#">← Back to gallery</a></p>'+(a?`${a.image_path?`<img src="${esc(url(a.image_path))}" alt="${esc(a.title)}">`:''}<h2>${esc(a.title)}</h2><p>By ${esc(a.artists?.name)}</p><p>${esc(a.artists?.bio)}</p><p>${esc(a.category)}</p><p>${esc(a.description)}</p><h2>₹${a.price.toLocaleString('en-IN')}</h2><p>Online buying is coming soon.</p><button data-fav="${a.id}">${favs.has(a.id)?'Remove from saved':'Save to favourites'}</button>`:'<p>Artwork not found.</p>');
 }
 addEventListener('hashchange',()=>{detail();const t=document.getElementById(location.hash.slice(1));if(t)t.scrollIntoView();else scrollTo(0,0)});
 $('#tiles').innerHTML=CATS.map(c=>`<button class="tile" data-cat="${c}">${c} →</button>`).join('');
@@ -70,18 +70,26 @@ async function gallery(){
 async function account(){
   const box=$('#account');
   $('#out').hidden=!user;
+  favs=new Map();
+  if(user){
+    const {data}=await db.from('favourites').select('artwork_id, artworks(*, artists(name,bio))');
+    (data||[]).forEach(f=>{if(f.artworks&&!f.artworks.removed)favs.set(f.artwork_id,f.artworks)});
+  }
+  detail();
+  const saved=`<h2>Saved</h2><div class="grid">${[...favs.values()].map(a=>card(a)).join('')||'Nothing saved yet.'}</div>`;
   if(!user){
-    box.innerHTML=`<h2>Join or log in</h2><form id="auth"><input name="email" type="email" placeholder="Email" required><input name="password" type="password" placeholder="Password (8+ characters)" minlength="8" required><button value="signup">Create account</button><button value="login">Log in</button></form>`;
+    box.innerHTML=`<h2>Join or log in</h2><form id="auth"><label>New here? I am<select name="role"><option value="artist">an artist</option><option value="buyer">a buyer</option></select></label><input name="email" type="email" placeholder="Email" required><input name="password" type="password" placeholder="Password (8+ characters)" minlength="8" required><button value="signup">Create account</button><button value="login">Log in</button></form>`;
     return;
   }
   const {data:me,error}=await db.from('artists').select('*').eq('id',user.id).maybeSingle();
   if(error){say(error.message);return}
+  if(!me&&user.user_metadata.role==='buyer'){box.innerHTML='<h2>Your account</h2>'+saved;return}
   if(!me){
     box.innerHTML=`<h2>Create your artist profile</h2><form id="profile"><input name="name" placeholder="Name" required><input name="username" placeholder="Username" required><input name="location" placeholder="Location"><textarea name="bio" placeholder="Biography"></textarea><button>Save profile</button></form>`;
     return;
   }
   const {data:mine}=await db.from('artworks').select('*').eq('artist_id',user.id).eq('removed',false);
-  box.innerHTML=`<h2>${esc(me.name)}’s studio</h2><form id="upload"><input name="image" type="file" accept="image/*" required><input name="title" placeholder="Title" required><textarea name="description" placeholder="Description"></textarea><select name="category">${CATS.map(c=>`<option>${c}</option>`).join('')}</select><input name="price" type="number" min="1" step="1" placeholder="Price (₹)" required><button>Upload artwork</button></form><div class="grid">${(mine||[]).map(a=>card(a,true)).join('')}</div>`;
+  box.innerHTML=`<h2>${esc(me.name)}’s studio</h2><form id="upload"><input name="image" type="file" accept="image/*" required><input name="title" placeholder="Title" required><textarea name="description" placeholder="Description"></textarea><select name="category">${CATS.map(c=>`<option>${c}</option>`).join('')}</select><input name="price" type="number" min="1" step="1" placeholder="Price (₹)" required><button>Upload artwork</button></form><div class="grid">${(mine||[]).map(a=>card(a,true)).join('')}</div>${saved}`;
 }
 
 const shrink=file=>new Promise((ok,no)=>{
@@ -98,7 +106,7 @@ document.addEventListener('submit',async e=>{
   try{
     if(f.id=='auth'){
       const login={email:v.email,password:v.password};
-      const {data,error}=btn.value=='signup'?await db.auth.signUp({...login,options:{emailRedirectTo:location.href.split('#')[0]}}):await db.auth.signInWithPassword(login);
+      const {data,error}=btn.value=='signup'?await db.auth.signUp({...login,options:{emailRedirectTo:location.href.split('#')[0],data:{role:v.role}}}):await db.auth.signInWithPassword(login);
       if(error)throw error;
       say(data.session?'Welcome!':'Check your email and tap the confirmation link.');
     }
@@ -120,6 +128,12 @@ document.addEventListener('submit',async e=>{
 });
 
 document.addEventListener('click',async e=>{
+  const fav=Number(e.target.dataset.fav);
+  if(fav){
+    if(!user){say('Log in to save artwork.');location.hash='account';return}
+    const {error}=favs.has(fav)?await db.from('favourites').delete().eq('artwork_id',fav):await db.from('favourites').insert({artwork_id:fav});
+    say(error?error.message:'Favourites updated.');await account();
+  }
   const id=e.target.dataset.del;
   if(id){
     const {error}=await db.from('artworks').delete().eq('id',id);
