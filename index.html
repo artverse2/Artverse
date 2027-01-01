@@ -41,14 +41,21 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const say=m=>{$('#msg').textContent=m};
 const CATS=['Digital Art','Paintings','Illustrations','Anime Art','Photography','Character Design','Abstract Art','Traditional Art'];
 const url=p=>db.storage.from('previews').getPublicUrl(p).data.publicUrl;
-const card=(a,mine)=>`<div class="card">${a.image_path?`<img src="${esc(url(a.image_path))}" alt="${esc(a.title)}">`:''}<h3>${esc(a.title)}</h3><p>${esc(a.artists?.name)}</p><p>₹${a.price.toLocaleString('en-IN')} · ${esc(a.category)}</p><p><a href="#art-${a.id}">View artwork</a></p>${mine?`<button data-del="${a.id}">Remove</button>`:''}</div>`;
+const card=(a,mine)=>`<div class="card">${a.image_path?`<img src="${esc(url(a.image_path))}" alt="${esc(a.title)}">`:''}<h3>${esc(a.title)}</h3><p><a href="#artist-${a.artist_id}">${esc(a.artists?.name)}</a></p><p>₹${a.price.toLocaleString('en-IN')} · ${esc(a.category)} · ${esc(a.type)}</p><p><a href="#art-${a.id}">View artwork</a></p>${mine?`<button data-del="${a.id}">Remove</button>`:''}</div>`;
 let user=null,works=[],favs=new Map();
+async function artistPage(id){
+  const {data:p}=await db.from('artists').select('*').eq('id',id).maybeSingle();
+  if(location.hash!=='#artist-'+id)return;
+  $('#detail').innerHTML='<p><a href="#">← Back to gallery</a></p>'+(p?`<h2>${esc(p.name)}</h2><p>@${esc(p.username)} · ${esc(p.location)}</p><p>${esc(p.bio)}</p><div class="grid">${works.filter(w=>w.artist_id===id).map(w=>card(w)).join('')||'No artwork yet.'}</div>`:'<p>Artist not found.</p>');
+}
 function detail(){
   const m=location.hash.match(/^#art-(\d+)$/),box=$('#detail');
-  document.querySelectorAll('section').forEach(x=>x.hidden=m?x!==box:x===box);
+  const p=location.hash.match(/^#artist-([0-9a-f-]+)$/);
+  document.querySelectorAll('section').forEach(x=>x.hidden=(m||p)?x!==box:x===box);
+  if(p)artistPage(p[1]);
   if(!m)return;
   const a=works.find(w=>w.id==m[1])||favs.get(Number(m[1]));
-  box.innerHTML='<p><a href="#">← Back to gallery</a></p>'+(a?`${a.image_path?`<img src="${esc(url(a.image_path))}" alt="${esc(a.title)}">`:''}<h2>${esc(a.title)}</h2><p>By ${esc(a.artists?.name)}</p><p>${esc(a.artists?.bio)}</p><p>${esc(a.category)}</p><p>${esc(a.description)}</p><h2>₹${a.price.toLocaleString('en-IN')}</h2><p>Online buying is coming soon.</p><button data-fav="${a.id}">${favs.has(a.id)?'Remove from saved':'Save to favourites'}</button>`:'<p>Artwork not found.</p>');
+  box.innerHTML='<p><a href="#">← Back to gallery</a></p>'+(a?`${a.image_path?`<img src="${esc(url(a.image_path))}" alt="${esc(a.title)}">`:''}<h2>${esc(a.title)}</h2><p>By <a href="#artist-${a.artist_id}">${esc(a.artists?.name)}</a></p><p>${esc(a.artists?.bio)}</p><p>${esc(a.category)} · ${a.type==='Physical'?'Physical artwork, shipped':'Digital artwork'}</p><p>${esc(a.description)}</p><h2>₹${a.price.toLocaleString('en-IN')}</h2><p>Online buying is coming soon.</p><button data-fav="${a.id}">${favs.has(a.id)?'Remove from saved':'Save to favourites'}</button>`:'<p>Artwork not found.</p>');
 }
 addEventListener('hashchange',()=>{detail();const t=document.getElementById(location.hash.slice(1));if(t)t.scrollIntoView();else scrollTo(0,0)});
 $('#tiles').innerHTML=CATS.map(c=>`<button class="tile" data-cat="${c}">${c} →</button>`).join('');
@@ -89,7 +96,7 @@ async function account(){
     return;
   }
   const {data:mine}=await db.from('artworks').select('*').eq('artist_id',user.id).eq('removed',false);
-  box.innerHTML=`<h2>${esc(me.name)}’s studio</h2><form id="upload"><input name="image" type="file" accept="image/*" required><input name="title" placeholder="Title" required><textarea name="description" placeholder="Description"></textarea><select name="category">${CATS.map(c=>`<option>${c}</option>`).join('')}</select><input name="price" type="number" min="1" step="1" placeholder="Price (₹)" required><button>Upload artwork</button></form><div class="grid">${(mine||[]).map(a=>card(a,true)).join('')}</div>${saved}`;
+  box.innerHTML=`<h2>${esc(me.name)}’s studio</h2><p><a href="#artist-${me.id}">View my public page</a></p><details><summary>Edit profile</summary><form id="edit"><input name="name" value="${esc(me.name)}" placeholder="Name" required><input name="username" value="${esc(me.username)}" placeholder="Username" required><input name="location" value="${esc(me.location)}" placeholder="Location"><textarea name="bio" placeholder="Biography">${esc(me.bio)}</textarea><button>Save changes</button></form></details><form id="upload"><input name="image" type="file" accept="image/*" required><input name="title" placeholder="Title" required><textarea name="description" placeholder="Description"></textarea><select name="category">${CATS.map(c=>`<option>${c}</option>`).join('')}</select><select name="type" aria-label="Type"><option>Digital</option><option>Physical</option></select><input name="price" type="number" min="1" step="1" placeholder="Price (₹)" required><button>Upload artwork</button></form><div class="grid">${(mine||[]).map(a=>card(a,true)).join('')}</div>${saved}`;
 }
 
 const shrink=file=>new Promise((ok,no)=>{
@@ -115,11 +122,16 @@ document.addEventListener('submit',async e=>{
       if(error)throw new Error(error.code=='23505'?'That username is taken.':error.message);
       say('Profile saved.');await account();
     }
+    if(f.id=='edit'){
+      const {error}=await db.from('artists').update(v).eq('id',user.id);
+      if(error)throw new Error(error.code=='23505'?'That username is taken.':error.message);
+      say('Profile updated.');await account();await gallery();
+    }
     if(f.id=='upload'){
       const path=`${user.id}/${Date.now()}.jpg`;
       const up=await db.storage.from('previews').upload(path,await shrink(v.image),{contentType:'image/jpeg'});
       if(up.error)throw up.error;
-      const {error}=await db.from('artworks').insert({artist_id:user.id,title:v.title,description:v.description,category:v.category,price:Number(v.price),image_path:path});
+      const {error}=await db.from('artworks').insert({artist_id:user.id,title:v.title,description:v.description,category:v.category,price:Number(v.price),type:v.type,image_path:path});
       if(error)throw error;
       say('Artwork published.');await account();await gallery();
     }
