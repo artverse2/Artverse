@@ -74,7 +74,8 @@ async function view(route,id){
     if(!a)return '<p>Artwork not found.</p>';
     return `<div class="stack"><a href="#explore">← Explore</a>${a.image_path?`<img class="big" src="${esc(url(a.image_path))}" alt="${esc(a.title)}">`:''}<div><h2>${esc(a.title)}</h2><p>by <a href="#artist-${a.artist_id}">${esc(a.artists?.name)}</a></p></div><h2>${money(a.price)}</h2><p class="muted">${esc(a.category)} · ${esc(a.type)}</p><p>${esc(a.description)}</p>
     <button class="alt" data-fav="${a.id}" data-saved="${f?.length?1:''}">${f?.length?'Remove from saved':'Save'}</button>
-    ${user.id===a.artist_id?`<button class="alt" data-del="${a.id}">Delete my artwork</button>`:`<form class="box" data-form="order" data-id="${a.id}"><h3>Request this artwork</h3><p class="muted">No payment now. The artist will see these details.</p><input name="buyer_name" placeholder="Your name" maxlength="80" required><input name="contact" value="${esc(user.email)}" placeholder="Email or phone" maxlength="120" required>${a.type==='Physical'?'<textarea name="address" placeholder="Shipping address" maxlength="400" required></textarea>':''}<button>Send request</button></form>`}</div>`;
+    <button class="alt" data-share>Share</button>
+    ${user.id===a.artist_id?`<details><summary>Edit listing</summary><form data-form="listing" data-id="${a.id}"><input name="title" value="${esc(a.title)}" aria-label="Title" required><textarea name="description" aria-label="Description">${esc(a.description)}</textarea><select name="category" aria-label="Category">${CATS.map(c=>`<option ${c===a.category?'selected':''}>${c}</option>`).join('')}</select><select name="type" aria-label="Type">${['Digital','Physical'].map(c=>`<option ${c===a.type?'selected':''}>${c}</option>`).join('')}</select><input name="price" type="number" min="1" step="1" value="${a.price}" aria-label="Price" required><button>Save changes</button></form></details><button class="alt" data-del="${a.id}">Delete my artwork</button>`:`<form class="box" data-form="order" data-id="${a.id}"><h3>Request this artwork</h3><p class="muted">No payment now. The artist will see these details.</p><input name="buyer_name" placeholder="Your name" maxlength="80" required><input name="contact" value="${esc(user.email)}" placeholder="Email or phone" maxlength="120" required>${a.type==='Physical'?'<textarea name="address" placeholder="Shipping address" maxlength="400" required></textarea>':''}<button>Send request</button></form>`}</div>`;
   }
   if(route==='artist'){
     const [{data:p},{data:art}]=await Promise.all([db.from('artists').select('*').eq('id',id).maybeSingle(),live().eq('artist_id',id)]);
@@ -143,6 +144,7 @@ document.addEventListener('submit',async e=>{
     if(kind==='newpass'){check(await db.auth.updateUser({password:v.password}));recovering=false;say('Password changed.');await render()}
     if(kind==='create'){check(await db.from('artists').insert({id:user.id,...v}));say('Profile created.');await render()}
     if(kind==='edit'){check(await db.from('artists').update(v).eq('id',user.id));say('Profile updated.');await render()}
+    if(kind==='listing'){check(await db.from('artworks').update({...v,price:Number(v.price)}).eq('id',f.dataset.id));say('Listing updated.');await render()}
     if(kind==='order'){
       check(await db.from('orders').insert({artwork_id:Number(f.dataset.id),buyer_name:v.buyer_name,contact:v.contact,address:v.address||null}));
       say('Request sent.');location.hash='orders';
@@ -158,7 +160,7 @@ document.addEventListener('submit',async e=>{
 });
 
 document.addEventListener('click',async e=>{
-  const t=e.target.closest('[data-forgot],[data-logout],[data-fav],[data-del],[data-order]');
+  const t=e.target.closest('[data-forgot],[data-logout],[data-fav],[data-del],[data-order],[data-share]');
   if(!t)return;
   e.preventDefault();
   const d=t.dataset;
@@ -169,6 +171,11 @@ document.addEventListener('click',async e=>{
       check(await db.auth.resetPasswordForEmail(email,{redirectTo:here()}));return say('Check your email for the reset link.');
     }
     if('logout' in d){await db.auth.signOut();history.replaceState(null,'',here());return render()}
+    if('share' in d){
+      if(navigator.share)await navigator.share({title:'ARTVERSE',url:location.href}).catch(()=>{});
+      else{await navigator.clipboard.writeText(location.href);say('Link copied.')}
+      return;
+    }
     if(d.fav)check(d.saved?await db.from('favourites').delete().eq('artwork_id',d.fav):await db.from('favourites').insert({artwork_id:Number(d.fav)}));
     if(d.order)check(await db.from('orders').update({status:d.status}).eq('id',d.order));
     if(d.del){check(await db.from('artworks').delete().eq('id',d.del));say('Deleted.');location.hash='explore';return}
