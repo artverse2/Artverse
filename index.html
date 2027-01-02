@@ -1,109 +1,112 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ARTVERSE</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif&family=Instrument+Sans:wght@400;600&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;margin:0}
-body{background:#121211;color:#eeeae0;font:16px/1.5 'Instrument Sans',sans-serif;color-scheme:dark;max-width:1100px;margin:auto;padding:16px}
-h1,h2,h3,.logo{font-family:'Noto Serif',serif;font-weight:400}h1{font-size:clamp(56px,14vw,124px);line-height:.9;text-transform:uppercase}
-header{display:flex;justify-content:space-between;gap:16px;align-items:center;border-bottom:1px solid #eeeae033;padding-bottom:16px}.logo{font-size:22px;letter-spacing:.15em}
-section{padding:32px 0;border-bottom:1px solid #eeeae022}section>*+*{margin-top:16px}
-form{display:grid;gap:16px;max-width:520px}
-input,textarea,select{width:100%;padding:16px;background:#1c1c1a;color:inherit;border:1px solid #eeeae033;font:inherit}
-button{background:none;color:inherit;border:0;border-bottom:1px solid;padding:8px 0;font:600 13px 'Instrument Sans',sans-serif;text-transform:uppercase;letter-spacing:.1em;justify-self:start;cursor:pointer;transition:.2s}button:hover{opacity:.7}button:active{transform:scale(.96)}button:disabled{opacity:.4}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px}
-a{color:inherit}#detail img{display:block;width:100%;max-height:80vh;object-fit:contain}[hidden]{display:none!important}
-.card{background:#1c1c1a;border:1px solid #eeeae022;padding:8px;overflow-wrap:anywhere}.card img{width:100%;aspect-ratio:4/5;object-fit:cover}
-#msg{position:sticky;top:0;background:#eeeae0;color:#121211}#msg:not(:empty){padding:16px}
-nav{display:flex;flex-wrap:wrap;gap:16px;align-items:center;font-size:11px;letter-spacing:.1em;text-transform:uppercase}nav a{text-decoration:none}header{flex-wrap:wrap}.logo{text-decoration:underline}
-h2{font-size:clamp(32px,7vw,56px);line-height:1.1}h3{font-size:18px}
-small{text-transform:uppercase;letter-spacing:.12em;font-size:11px;color:#9d998f}
-.lede,.head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:16px}.lede>p,.lede>div:last-child{max-width:34ch}
-.wall{columns:2;column-gap:16px}.wall .card{break-inside:avoid;margin-bottom:32px}.wall .card:nth-child(3n+2) img{aspect-ratio:1}.wall .card:nth-child(3n) img{aspect-ratio:3/4}@media(min-width:700px){.wall{columns:3}}
-.tile{padding:24px 16px;text-align:left;border:1px solid #eeeae022;background:#1c1c1a;justify-self:stretch;font:18px 'Noto Serif',serif;text-transform:none;letter-spacing:0}
-footer{display:flex;justify-content:space-between;padding:32px 0;font-size:13px;color:#9d998f}
+body{background:#121211;color:#eeeae0;font:15px/1.6 'Instrument Sans',sans-serif;color-scheme:dark;padding:24px 16px 104px}
+main{max-width:1100px;margin:auto}main.narrow{max-width:380px}
+h1,h2,h3,.logo{font-family:'Noto Serif',serif;font-weight:400;line-height:1.3}h1{font-size:32px;letter-spacing:.15em}h2{font-size:26px}h3{font-size:16px}
+a{color:inherit}.muted{color:#9d998f}.center{text-align:center}
+.stack,form{display:grid;gap:16px}.stack{gap:24px}
+input,textarea,select{width:100%;padding:14px 16px;background:#1c1c1a;color:inherit;border:1px solid #eeeae022;border-radius:12px;font:inherit}
+button{padding:12px 24px;border-radius:24px;border:0;background:#eeeae0;color:#121211;font:600 14px 'Instrument Sans',sans-serif;cursor:pointer}
+button.alt{background:#2a2a27;color:#eeeae0}button:active{transform:scale(.97)}button:disabled{opacity:.5}
+.filters{display:flex;gap:8px;margin:16px 0 24px}.filters>*{padding:8px 16px;border-radius:24px;font-size:13px}.filters select{width:auto;max-width:45%}
+.wall{columns:2;column-gap:16px}@media(min-width:700px){.wall{columns:4}}
+.pin{display:block;break-inside:avoid;margin-bottom:24px;text-decoration:none;overflow-wrap:anywhere;font-size:13px}.pin img{display:block;width:100%;border-radius:16px;margin-bottom:8px}
+.big{width:100%;max-height:75vh;object-fit:contain;border-radius:16px}
+.box{background:#1c1c1a;border-radius:16px;padding:16px;overflow-wrap:anywhere}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-around;background:#1c1c1a;padding:16px 4px calc(16px + env(safe-area-inset-bottom,0px));font-size:13px}nav a{text-decoration:none;color:#9d998f}nav a.on{color:#eeeae0;font-weight:600}
+#msg:not(:empty){position:fixed;top:8px;left:16px;right:16px;background:#eeeae0;color:#121211;padding:12px 16px;border-radius:12px;z-index:9}
+[hidden]{display:none!important}
 </style></head><body>
-<header><span class="logo">ARTVERSE</span><nav><a href="#about">About</a><a href="#gallery-section">Marketplace</a><a href="#archive">Gallery</a><a href="#account">Account</a><button id="out" hidden>Log out</button></nav></header>
-<div id="msg" role="status"></div>
-<section id="about" class="lede"><div><p><small>Independent art · Curated daily</small></p><h1>The art<br>market</h1></div><p>Where Creativity Finds Its Audience. Original work, directly from the artists who make it.</p></section>
-<section id="detail" hidden></section>
-<section id="gallery-section"><div class="head"><small>01 / Featured works</small><h2>Selected now</h2></div><input id="q" type="search" placeholder="Search title or artist" aria-label="Search"><select id="cat" aria-label="Category"><option value="">All categories</option></select><div id="gallery" class="wall"></div></section>
-<section class="lede"><h2>Make room for<br>your work.</h2><div><p><small>For artists</small></p><p>List your work and meet people who care about the story behind every piece.</p><p><a href="#account">List your artwork →</a></p></div></section>
-<section id="account"></section>
-<section id="archive"><div class="head"><small>02 / Explore</small><h2>Enter the archive</h2></div><div id="tiles" class="grid"></div></section>
-<section id="privacy" class="policy" hidden><p><a href="#">← Back</a></p><h2>Privacy policy</h2><p>ARTVERSE is an early test marketplace. Last updated 2 January 2027.</p><p>We collect your email, password (handled by our login provider), profile details, uploaded artwork, saved items and order requests, including contact details and shipping address.</p><p>Artist profiles and artwork are public. When you send an order request, that artist sees your name, contact details and address.</p><p>We use Supabase (data stored in Western Europe), GitHub Pages (hosting) and Google (email). Fonts and code also load from Google Fonts and jsDelivr. Your browser stores your login.</p><p>We use your data to run the site and do not sell it. To see, correct or delete your data, email artverse099@gmail.com. We keep it until you ask us to delete it or the test ends.</p></section><section id="terms" class="policy" hidden><p><a href="#">← Back</a></p><h2>Terms and conditions</h2><p>ARTVERSE is a test version. Features may change or stop. You must be 18 or older to create an account.</p><p>Upload only work you made or have permission to sell. You keep your copyright, and allow ARTVERSE to display your work on the site.</p><p>Do not upload illegal, hateful, sexual or stolen content. We may remove content or suspend accounts.</p><p>Order requests are not purchases. No payment is taken on this site. Payment, delivery and refunds are not yet handled by ARTVERSE.</p><p>A 10% commission is planned once payments start. Nothing is charged during testing.</p><p>Public preview images can be copied by others, so do not upload your full-quality originals. Questions: artverse099@gmail.com.</p></section>
-<footer><span>© ARTVERSE / 2027</span><a href="#about">About</a><a href="#privacy">Privacy</a><a href="#terms">Terms</a></footer>
+<div id="msg" role="status"></div><main id="app" class="center muted">Loading…</main><nav id="nav" hidden></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 const db=supabase.createClient('https://bmvsbzgrnmdlitwlpbgg.supabase.co','sb_publishable_pzGqbM9a62zvKYpivadDeQ_UYq2jBIF');
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const say=m=>{$('#msg').textContent=m};
+const money=n=>'₹'+n.toLocaleString('en-IN');
+const here=()=>location.href.split('#')[0];
 const CATS=['Digital Art','Paintings','Illustrations','Anime Art','Photography','Character Design','Abstract Art','Traditional Art'];
 const url=p=>db.storage.from('previews').getPublicUrl(p).data.publicUrl;
-const card=(a,mine)=>`<div class="card">${a.image_path?`<img src="${esc(url(a.image_path))}" alt="${esc(a.title)}">`:''}<h3>${esc(a.title)}</h3><p><a href="#artist-${a.artist_id}">${esc(a.artists?.name)}</a></p><p>₹${a.price.toLocaleString('en-IN')} · ${esc(a.category)} · ${esc(a.type)}</p><p><a href="#art-${a.id}">View artwork</a></p>${mine?`<button data-del="${a.id}">Remove</button>`:''}</div>`;
-let user=null,works=[],favs=new Map();
-async function artistPage(id){
-  const {data:p}=await db.from('artists').select('*').eq('id',id).maybeSingle();
-  if(location.hash!=='#artist-'+id)return;
-  $('#detail').innerHTML='<p><a href="#">← Back to gallery</a></p>'+(p?`<h2>${esc(p.name)}</h2><p>@${esc(p.username)} · ${esc(p.location)}</p><p>${esc(p.bio)}</p><div class="grid">${works.filter(w=>w.artist_id===id).map(w=>card(w)).join('')||'No artwork yet.'}</div>`:'<p>Artist not found.</p>');
-}
-function detail(){
-  const m=location.hash.match(/^#art-(\d+)$/),box=$('#detail');
-  const p=location.hash.match(/^#artist-([0-9a-f-]+)$/);
-  document.querySelectorAll('section').forEach(x=>x.hidden=(m||p)?x!==box:x===box);
-  if(p)artistPage(p[1]);
-  const page=/^#(privacy|terms)$/.test(location.hash)&&location.hash.slice(1);
-  document.querySelectorAll('section').forEach(x=>{if(page)x.hidden=x.id!==page;else if(x.classList.contains('policy'))x.hidden=true});
-  if(!m)return;
-  const a=works.find(w=>w.id==m[1])||favs.get(Number(m[1]));
-  box.innerHTML='<p><a href="#">← Back to gallery</a></p>'+(a?`${a.image_path?`<img src="${esc(url(a.image_path))}" alt="${esc(a.title)}">`:''}<h2>${esc(a.title)}</h2><p>By <a href="#artist-${a.artist_id}">${esc(a.artists?.name)}</a></p><p>${esc(a.artists?.bio)}</p><p>${esc(a.category)} · ${a.type==='Physical'?'Physical artwork, shipped':'Digital artwork'}</p><p>${esc(a.description)}</p><h2>₹${a.price.toLocaleString('en-IN')}</h2>${!user?'<p><a href="#account">Log in to request this artwork</a></p>':user.id===a.artist_id?'<p>This is your artwork.</p>':`<form id="order" data-id="${a.id}"><h3>Request this artwork</h3><p>No payment now. The artist will see these details.</p><input name="buyer_name" placeholder="Your name" required maxlength="80"><input name="contact" value="${esc(user.email)}" placeholder="Email or phone" required maxlength="120">${a.type==='Physical'?'<textarea name="address" placeholder="Shipping address" required maxlength="400"></textarea>':''}<button>Send request</button></form>`}<button data-fav="${a.id}">${favs.has(a.id)?'Remove from saved':'Save to favourites'}</button>`:'<p>Artwork not found.</p>');
-}
-addEventListener('hashchange',()=>{detail();const t=document.getElementById(location.hash.slice(1));if(t)t.scrollIntoView();else scrollTo(0,0)});
-$('#tiles').innerHTML=CATS.map(c=>`<button class="tile" data-cat="${c}">${c} →</button>`).join('');
-document.addEventListener('click',e=>{const c=e.target.dataset.cat;if(c){$('#cat').value=c;show();$('#gallery-section').scrollIntoView()}});
-$('#cat').innerHTML+=CATS.map(c=>`<option>${c}</option>`).join('');
-function show(){
-  const q=$('#q').value.trim().toLowerCase(),c=$('#cat').value;
-  const list=works.filter(a=>(!c||a.category===c)&&(a.title+' '+(a.artists?.name||'')).toLowerCase().includes(q));
-  $('#gallery').innerHTML=list.map(a=>card(a)).join('')||(works.length?'No matching artwork.':'No artwork yet. Be the first to upload.');
-}
-document.addEventListener('input',e=>{if(e.target.id==='q'||e.target.id==='cat')show()});
+let user=null,recovering=false,turn=0,works=[],query='',cat='',timer;
+function say(m){$('#msg').textContent=m;clearTimeout(timer);timer=setTimeout(()=>$('#msg').textContent='',5000)}
+const options=list=>list.map(c=>`<option>${c}</option>`).join('');
+const pin=a=>`<a class="pin" href="#art-${a.id}">${a.image_path?`<img src="${esc(url(a.image_path))}" alt="${esc(a.title)}" loading="lazy">`:''}<b>${esc(a.title)}</b><br><span class="muted">${money(a.price)}</span></a>`;
+const wall=(list,empty)=>list.length?`<div class="wall">${list.map(pin).join('')}</div>`:`<p class="muted">${empty}</p>`;
+const live=()=>db.from('artworks').select('*, artists(name)').eq('removed',false).order('created_at',{ascending:false});
+const profileFields=p=>`<input name="name" value="${esc(p.name)}" placeholder="Name" required><input name="username" value="${esc(p.username)}" placeholder="Username" required><input name="location" value="${esc(p.location)}" placeholder="Location"><textarea name="bio" placeholder="About you">${esc(p.bio)}</textarea>`;
+const legalLinks='<p class="center muted"><a href="#privacy">Privacy</a> · <a href="#terms">Terms</a></p>';
+const LEGAL={
+privacy:['Privacy policy','ARTVERSE is an early test marketplace. Last updated 2 January 2027.','We collect your email, password (handled by our login provider), profile details, uploaded artwork, saved items and order requests, including contact details and shipping address.','Artist profiles and artwork are public. When you send an order request, that artist sees your name, contact details and address.','We use Supabase (data stored in Western Europe), GitHub Pages (hosting) and Google (email). Fonts and code also load from Google Fonts and jsDelivr. Your browser stores your login.','We use your data to run the site and do not sell it. To see, correct or delete your data, email artverse099@gmail.com. We keep it until you ask us to delete it or the test ends.'],
+terms:['Terms and conditions','ARTVERSE is a test version. Features may change or stop. You must be 18 or older to create an account.','Upload only work you made or have permission to sell. You keep your copyright, and allow ARTVERSE to display your work on the site.','Do not upload illegal, hateful, sexual or stolen content. We may remove content or suspend accounts.','Order requests are not purchases. No payment is taken on this site. Payment, delivery and refunds are not yet handled by ARTVERSE.','A 10% commission is planned once payments start. Nothing is charged during testing.','Public preview images can be copied by others, so do not upload your full-quality originals. Questions: artverse099@gmail.com.']};
 
-async function gallery(){
-  const {data,error}=await db.from('artworks').select('*, artists(name,bio)').eq('removed',false).order('created_at',{ascending:false}).limit(60);
-  if(error){$('#gallery').innerHTML='Could not load the gallery.';return}
-  works=data;show();detail();
+function showWall(){
+  const q=query.toLowerCase();
+  $('#wall').innerHTML=wall(works.filter(a=>(!cat||a.category===cat)&&(a.title+' '+(a.artists?.name||'')).toLowerCase().includes(q)),'No artwork found.');
 }
 
-async function account(){
-  const box=$('#account');
-  $('#out').hidden=!user;
-  favs=new Map();
-  if(user){
-    const {data}=await db.from('favourites').select('artwork_id, artworks(*, artists(name,bio))');
-    (data||[]).forEach(f=>{if(f.artworks&&!f.artworks.removed)favs.set(f.artwork_id,f.artworks)});
-  }
-  detail();
-  const saved=`<h2>Saved</h2><div class="grid">${[...favs.values()].map(a=>card(a)).join('')||'Nothing saved yet.'}</div>`;
+async function view(route,id){
+  if(LEGAL[route]){const [h,...p]=LEGAL[route];return `<div class="stack"><a href="#">← Back</a><h2>${h}</h2>${p.map(x=>`<p>${x}</p>`).join('')}</div>`}
+  if(recovering)return `<div class="stack"><h2>New password</h2><form data-form="newpass"><input name="password" type="password" minlength="8" placeholder="8+ characters" required><button>Save password</button></form></div>`;
   if(!user){
-    box.innerHTML=`<h2>Join or log in</h2><form id="auth"><label>New here? I am<select name="role"><option value="artist">an artist</option><option value="buyer">a buyer</option></select></label><input name="email" type="email" placeholder="Email" required><input name="password" type="password" placeholder="Password (8+ characters)" minlength="8" required><button value="signup">Create account</button><button value="login">Log in</button><button type="button" id="forgot">Forgot password?</button></form>`;
-    return;
+    const join=route==='signup';
+    return `<div class="stack" style="padding-top:12vh"><div class="center"><h1>ARTVERSE</h1><p class="muted">Where Creativity Finds Its Audience.</p></div>
+    <form data-form="${join?'signup':'login'}">${join?'<select name="role" aria-label="I am"><option value="buyer">I want to explore and buy</option><option value="artist">I am an artist</option></select>':''}<input name="email" type="email" placeholder="Email" required><input name="password" type="password" minlength="8" placeholder="Password" required><button>${join?'Create account':'Log in'}</button></form>
+    <p class="center">${join?'<a href="#">I already have an account</a>':'<a href="#signup">Create account</a> · <a href="#" data-forgot>Forgot password?</a>'}</p>${legalLinks}</div>`;
   }
-  const {data:me,error}=await db.from('artists').select('*').eq('id',user.id).maybeSingle();
-  if(error){say(error.message);return}
-  const {data:orders}=await db.from('orders').select('*').order('created_at',{ascending:false});
-  const money=n=>'₹'+n.toLocaleString('en-IN');
-  const sent=`<h2>My requests</h2>${(orders||[]).filter(o=>o.buyer_id===user.id).map(o=>`<div class="card"><h3>${esc(o.title)}</h3><p>${money(o.price)} · ${o.status}</p></div>`).join('')||'<p>No requests yet.</p>'}`;
-  const received=`<h2>Order requests</h2>${(orders||[]).filter(o=>o.artist_id===user.id).map(o=>`<div class="card"><h3>${esc(o.title)}</h3><p>${money(o.price)} · You get ${money(o.price-Math.round(o.price*.1))} after 10% commission</p><p>${esc(o.buyer_name)} · ${esc(o.contact)}</p><p>${esc(o.address)}</p><p>${o.status}</p>${o.status==='Pending'?`<button data-order="${o.id}" data-status="Accepted">Accept</button> <button data-order="${o.id}" data-status="Declined">Decline</button>`:''}</div>`).join('')||'<p>No requests yet.</p>'}`;
-  if(!me&&user.user_metadata.role==='buyer'){box.innerHTML='<h2>Your account</h2>'+sent+saved;return}
-  if(!me){
-    box.innerHTML=`<h2>Create your artist profile</h2><form id="profile"><input name="name" placeholder="Name" required><input name="username" placeholder="Username" required><input name="location" placeholder="Location"><textarea name="bio" placeholder="Biography"></textarea><button>Save profile</button></form>`;
-    return;
+  if(route==='art'){
+    const [{data:a},{data:f}]=await Promise.all([live().eq('id',id).maybeSingle(),db.from('favourites').select('artwork_id').eq('artwork_id',id)]);
+    if(!a)return '<p>Artwork not found.</p>';
+    return `<div class="stack"><a href="#explore">← Explore</a>${a.image_path?`<img class="big" src="${esc(url(a.image_path))}" alt="${esc(a.title)}">`:''}<div><h2>${esc(a.title)}</h2><p>by <a href="#artist-${a.artist_id}">${esc(a.artists?.name)}</a></p></div><h2>${money(a.price)}</h2><p class="muted">${esc(a.category)} · ${esc(a.type)}</p><p>${esc(a.description)}</p>
+    <button class="alt" data-fav="${a.id}" data-saved="${f?.length?1:''}">${f?.length?'Remove from saved':'Save'}</button>
+    ${user.id===a.artist_id?`<button class="alt" data-del="${a.id}">Delete my artwork</button>`:`<form class="box" data-form="order" data-id="${a.id}"><h3>Request this artwork</h3><p class="muted">No payment now. The artist will see these details.</p><input name="buyer_name" placeholder="Your name" maxlength="80" required><input name="contact" value="${esc(user.email)}" placeholder="Email or phone" maxlength="120" required>${a.type==='Physical'?'<textarea name="address" placeholder="Shipping address" maxlength="400" required></textarea>':''}<button>Send request</button></form>`}</div>`;
   }
-  const {data:mine}=await db.from('artworks').select('*').eq('artist_id',user.id).eq('removed',false);
-  box.innerHTML=`<h2>${esc(me.name)}’s studio</h2><p><a href="#artist-${me.id}">View my public page</a></p><details><summary>Edit profile</summary><form id="edit"><input name="name" value="${esc(me.name)}" placeholder="Name" required><input name="username" value="${esc(me.username)}" placeholder="Username" required><input name="location" value="${esc(me.location)}" placeholder="Location"><textarea name="bio" placeholder="Biography">${esc(me.bio)}</textarea><button>Save changes</button></form></details><form id="upload"><input name="image" type="file" accept="image/*" required><input name="title" placeholder="Title" required><textarea name="description" placeholder="Description"></textarea><select name="category">${CATS.map(c=>`<option>${c}</option>`).join('')}</select><select name="type" aria-label="Type"><option>Digital</option><option>Physical</option></select><input name="price" type="number" min="1" step="1" placeholder="Price (₹)" required><button>Upload artwork</button></form><div class="grid">${(mine||[]).map(a=>card(a,true)).join('')}</div>${received}${sent}${saved}`;
+  if(route==='artist'){
+    const [{data:p},{data:art}]=await Promise.all([db.from('artists').select('*').eq('id',id).maybeSingle(),live().eq('artist_id',id)]);
+    if(!p)return '<p>Artist not found.</p>';
+    return `<div class="stack"><div class="center"><h2>${esc(p.name)}</h2><p class="muted">@${esc(p.username)} · ${esc(p.location)}</p><p>${esc(p.bio)}</p></div>${wall(art||[],'No artwork yet.')}</div>`;
+  }
+  if(route==='saved'){
+    const {data}=await db.from('favourites').select('artworks(*)');
+    return `<div class="stack"><h2>Saved</h2>${wall((data||[]).map(f=>f.artworks).filter(a=>a&&!a.removed),'Nothing saved yet.')}</div>`;
+  }
+  if(route==='orders'){
+    const {data,error}=await db.from('orders').select('*').order('created_at',{ascending:false});
+    if(error)return '<p>Could not load orders.</p>';
+    const got=data.filter(o=>o.artist_id===user.id),sent=data.filter(o=>o.buyer_id===user.id);
+    return `<div class="stack"><h2>Orders</h2>${got.length?'<h3>Requests for your art</h3>':''}${got.map(o=>`<div class="box"><h3>${esc(o.title)}</h3><p>${money(o.price)}, you get ${money(o.price-Math.round(o.price*.1))} after 10% commission</p><p>${esc(o.buyer_name)} · ${esc(o.contact)}</p><p>${esc(o.address)}</p><p class="muted">${o.status}</p>${o.status==='Pending'?`<button data-order="${o.id}" data-status="Accepted">Accept</button> <button class="alt" data-order="${o.id}" data-status="Declined">Decline</button>`:''}</div>`).join('')}<h3>Your requests</h3>${sent.map(o=>`<div class="box"><h3>${esc(o.title)}</h3><p>${money(o.price)} · ${o.status}</p></div>`).join('')||'<p class="muted">No requests yet.</p>'}</div>`;
+  }
+  if(route==='upload'||route==='profile'){
+    const {data:me,error}=await db.from('artists').select('*').eq('id',user.id).maybeSingle();
+    if(error)return '<p>Could not load your profile.</p>';
+    const out=`<button class="alt" data-logout>Log out</button>${legalLinks}`;
+    if(!me)return `<div class="stack"><h2>${route==='upload'?'Set up your artist profile to upload':'Your profile'}</h2><p class="muted">${esc(user.email)}</p><form data-form="create">${profileFields({})}<button>Create artist profile</button></form>${out}</div>`;
+    if(route==='upload')return `<div class="stack"><h2>Upload artwork</h2><form data-form="upload"><input name="image" type="file" accept="image/*" required><input name="title" placeholder="Title" required><textarea name="description" placeholder="Description"></textarea><select name="category" aria-label="Category">${options(CATS)}</select><select name="type" aria-label="Type">${options(['Digital','Physical'])}</select><input name="price" type="number" min="1" step="1" placeholder="Price (₹)" required><button>Publish</button></form></div>`;
+    return `<div class="stack"><h2>${esc(me.name)}</h2><p class="muted">${esc(user.email)}</p><a href="#artist-${me.id}">View my public page</a><details><summary>Edit profile</summary><form data-form="edit">${profileFields(me)}<button>Save changes</button></form></details>${out}</div>`;
+  }
+  const {data,error}=await live().limit(60);
+  if(error)return '<p>Could not load artwork.</p>';
+  works=data;
+  return `<h1 class="center" style="font-size:18px">ARTVERSE</h1><div class="filters"><input id="q" type="search" placeholder="Search" aria-label="Search" value="${esc(query)}"><select id="cat" aria-label="Category"><option value="">All</option>${options(CATS)}</select></div><div id="wall"></div>`;
+}
+
+async function render(){
+  const mine=++turn;
+  let [route,...rest]=location.hash.slice(1).split('-');
+  const id=rest.join('-');
+  if(!['art','artist','saved','orders','upload','profile','signup','privacy','terms'].includes(route))route='explore';
+  const html=await view(route,id);
+  if(mine!==turn)return;
+  const app=$('#app'),inside=user&&!recovering;
+  app.className=inside&&(route==='explore'||route==='artist'||route==='saved')?'':'narrow';
+  app.innerHTML=html;
+  if($('#wall')){$('#cat').value=cat;showWall()}
+  $('#nav').hidden=!inside;
+  $('#nav').innerHTML=['explore','upload','saved','orders','profile'].map(r=>`<a href="#${r}" class="${r===route?'on':''}">${r[0].toUpperCase()+r.slice(1)}</a>`).join('');
 }
 
 const shrink=file=>new Promise((ok,no)=>{
@@ -112,84 +115,64 @@ const shrink=file=>new Promise((ok,no)=>{
   i.onerror=()=>no(new Error('Use a JPG or PNG image.'));
   i.src=URL.createObjectURL(file);
 });
+const check=r=>{if(r.error)throw new Error(r.error.code==='23505'?'That already exists. Try a different username, or check Orders.':r.error.message);return r.data};
 
 document.addEventListener('submit',async e=>{
   e.preventDefault();
-  if(e.target.id==='newpass')return;
-  const f=e.target,btn=e.submitter||f.querySelector('button'),v=Object.fromEntries(new FormData(f));
+  const f=e.target,kind=f.dataset.form,btn=f.querySelector('button'),v=Object.fromEntries(new FormData(f));
   btn.disabled=true;say('Please wait…');
   try{
-    if(f.id=='auth'){
-      const login={email:v.email,password:v.password};
-      const {data,error}=btn.value=='signup'?await db.auth.signUp({...login,options:{emailRedirectTo:location.href.split('#')[0],data:{role:v.role}}}):await db.auth.signInWithPassword(login);
-      if(error)throw error;
-      say(data.session?'Welcome!':'Check your email and tap the confirmation link.');
+    if(kind==='login'){check(await db.auth.signInWithPassword({email:v.email,password:v.password}));say('Welcome!')}
+    if(kind==='signup'){
+      const d=check(await db.auth.signUp({email:v.email,password:v.password,options:{emailRedirectTo:here(),data:{role:v.role}}}));
+      say(d.session?'Welcome!':'Check your email and tap the confirmation link.');
     }
-    if(f.id=='profile'){
-      const {error}=await db.from('artists').insert({id:user.id,...v});
-      if(error)throw new Error(error.code=='23505'?'That username is taken.':error.message);
-      say('Profile saved.');await account();
+    if(kind==='newpass'){check(await db.auth.updateUser({password:v.password}));recovering=false;say('Password changed.');await render()}
+    if(kind==='create'){check(await db.from('artists').insert({id:user.id,...v}));say('Profile created.');await render()}
+    if(kind==='edit'){check(await db.from('artists').update(v).eq('id',user.id));say('Profile updated.');await render()}
+    if(kind==='order'){
+      check(await db.from('orders').insert({artwork_id:Number(f.dataset.id),buyer_name:v.buyer_name,contact:v.contact,address:v.address||null}));
+      say('Request sent.');location.hash='orders';
     }
-    if(f.id=='edit'){
-      const {error}=await db.from('artists').update(v).eq('id',user.id);
-      if(error)throw new Error(error.code=='23505'?'That username is taken.':error.message);
-      say('Profile updated.');await account();await gallery();
-    }
-    if(f.id=='order'){
-      const {error}=await db.from('orders').insert({artwork_id:Number(f.dataset.id),buyer_name:v.buyer_name,contact:v.contact,address:v.address||null});
-      if(error)throw new Error(error.code=='23505'?'You already sent a request for this artwork.':error.message);
-      say('Request sent. Check Account for the reply.');f.reset();await account();
-    }
-    if(f.id=='upload'){
+    if(kind==='upload'){
       const path=`${user.id}/${Date.now()}.jpg`;
-      const up=await db.storage.from('previews').upload(path,await shrink(v.image),{contentType:'image/jpeg'});
-      if(up.error)throw up.error;
-      const {error}=await db.from('artworks').insert({artist_id:user.id,title:v.title,description:v.description,category:v.category,price:Number(v.price),type:v.type,image_path:path});
-      if(error)throw error;
-      say('Artwork published.');await account();await gallery();
+      check(await db.storage.from('previews').upload(path,await shrink(v.image),{contentType:'image/jpeg'}));
+      check(await db.from('artworks').insert({artist_id:user.id,title:v.title,description:v.description,category:v.category,type:v.type,price:Number(v.price),image_path:path}));
+      say('Artwork published.');location.hash='explore';
     }
   }catch(err){say(err.message)}
   btn.disabled=false;
 });
 
 document.addEventListener('click',async e=>{
-  const fav=Number(e.target.dataset.fav);
-  if(fav){
-    if(!user){say('Log in to save artwork.');location.hash='account';return}
-    const {error}=favs.has(fav)?await db.from('favourites').delete().eq('artwork_id',fav):await db.from('favourites').insert({artwork_id:fav});
-    say(error?error.message:'Favourites updated.');await account();
-  }
-  const {order,status}=e.target.dataset;
-  if(order){
-    const {error}=await db.from('orders').update({status}).eq('id',order);
-    say(error?error.message:'Request '+status.toLowerCase()+'.');await account();
-  }
-  const id=e.target.dataset.del;
-  if(id){
-    const {error}=await db.from('artworks').delete().eq('id',id);
-    say(error?error.message:'Removed.');await account();await gallery();
-  }
-  if(e.target.id=='out'){await db.auth.signOut();say('Logged out.')}
+  const t=e.target.closest('[data-forgot],[data-logout],[data-fav],[data-del],[data-order]');
+  if(!t)return;
+  e.preventDefault();
+  const d=t.dataset;
+  try{
+    if('forgot' in d){
+      const email=$('[name=email]').value.trim();
+      if(!email)return say('Enter your email first.');
+      check(await db.auth.resetPasswordForEmail(email,{redirectTo:here()}));return say('Check your email for the reset link.');
+    }
+    if('logout' in d){await db.auth.signOut();history.replaceState(null,'',here());return render()}
+    if(d.fav)check(d.saved?await db.from('favourites').delete().eq('artwork_id',d.fav):await db.from('favourites').insert({artwork_id:Number(d.fav)}));
+    if(d.order)check(await db.from('orders').update({status:d.status}).eq('id',d.order));
+    if(d.del){check(await db.from('artworks').delete().eq('id',d.del));say('Deleted.');location.hash='explore';return}
+    await render();
+  }catch(err){say(err.message)}
 });
 
+document.addEventListener('input',e=>{
+  if(e.target.id==='q'){query=e.target.value;showWall()}
+  if(e.target.id==='cat'){cat=e.target.value;showWall()}
+});
+addEventListener('hashchange',()=>{render();scrollTo(0,0)});
 let last;
-document.addEventListener('click',async e=>{
-  if(e.target.id!=='forgot')return;
-  const email=$('#auth [name=email]').value.trim();
-  if(!email){say('Enter your email first, then tap Forgot password.');return}
-  const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:location.href.split('#')[0]});
-  say(error?error.message:'Check your email for the reset link.');
-});
-document.addEventListener('submit',async e=>{
-  if(e.target.id!=='newpass')return;
-  const {error}=await db.auth.updateUser({password:e.target.elements.newpassword.value});
-  say(error?error.message:'Password changed.');
-  if(!error)e.target.closest('section').remove();
-});
 db.auth.onAuthStateChange((event,session)=>{
-  if(event==='PASSWORD_RECOVERY'&&!$('#newpass'))$('#msg').insertAdjacentHTML('afterend','<section><h2>Set a new password</h2><form id="newpass"><input name="newpassword" type="password" minlength="8" placeholder="New password (8+ characters)" required><button>Save password</button></form></section>');
   user=session?.user||null;
-  if(last!==(user?.id||null)){last=user?.id||null;setTimeout(account)}
+  if(event==='PASSWORD_RECOVERY')recovering=true;
+  const key=(user?.id||'')+recovering;
+  if(key!==last){last=key;setTimeout(render)}
 });
-gallery();
 </script></body></html>
