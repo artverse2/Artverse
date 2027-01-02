@@ -55,7 +55,7 @@ const face=p=>p.avatar_path?`<img class="face" src="${esc(url(p.avatar_path))}" 
 const legalLinks='<p class="center muted"><a href="#privacy">Privacy</a> · <a href="#terms">Terms</a></p>';
 const LEGAL={
 privacy:['Privacy policy','ARTVERSE is an early test marketplace. Last updated 2 January 2027.','We collect your email, password (handled by our login provider), profile details, uploaded artwork, saved items, who you follow (the artist can see this) and order requests, including contact details and shipping address.','Artist profiles and artwork are public. When you send an order request, that artist sees your name, contact details and address.','We use Supabase (data stored in Western Europe), GitHub Pages (hosting) Google (email) and Razorpay (payments, currently test mode). Fonts and code also load from Google Fonts and jsDelivr. Your browser stores your login.','We use your data to run the site and do not sell it. To see, correct or delete your data, email artverse099@gmail.com. We keep it until you ask us to delete it or the test ends.'],
-terms:['Terms and conditions','ARTVERSE is a test version. Features may change or stop. You must be 18 or older to create an account.','Upload only work you made or have permission to sell. You keep your copyright, and allow ARTVERSE to display your work on the site.','Do not upload illegal, hateful, sexual or stolen content. We may remove content or suspend accounts.','Payments are currently in test mode, so no real money is taken. A test payment is not a purchase. Delivery and refunds are not yet handled by ARTVERSE.','A 10% commission is planned once payments start. Nothing is charged during testing.','Public preview images can be copied by others, so do not upload your full-quality originals. Questions: artverse099@gmail.com.']};
+terms:['Terms and conditions','ARTVERSE is a test version. Features may change or stop. You must be 18 or older to create an account.','Upload only work you made or have permission to sell. You keep your copyright, and allow ARTVERSE to display your work on the site.','Do not upload illegal, hateful, sexual or stolen content. We may remove content or suspend accounts.','Payments are currently in test mode, so no real money is taken. A test payment is not a purchase. Digital files can be downloaded after payment. Shipping and refunds are not yet handled by ARTVERSE.','A 10% commission is planned once payments start. Nothing is charged during testing.','Public preview images can be copied by others, so do not upload your full-quality originals. Questions: artverse099@gmail.com.']};
 
 function showWall(){
   const q=query.toLowerCase();
@@ -77,7 +77,7 @@ async function view(route,id){
     return `<div class="stack"><a href="#explore">← Explore</a>${a.image_path?`<img class="big" src="${esc(url(a.image_path))}" alt="${esc(a.title)}">`:''}<div><h2>${esc(a.title)}</h2><p>by <a href="#artist-${a.artist_id}">${esc(a.artists?.name)}</a></p></div><h2>${money(a.price)}</h2><p class="muted">${esc(a.category)} · ${esc(a.type)}</p><p>${esc(a.description)}</p>
     <button class="alt" data-fav="${a.id}" data-saved="${f?.length?1:''}">${f?.length?'Remove from saved':'Save'}</button>
     <button class="alt" data-share>Share</button>
-    ${user.id===a.artist_id?`<details><summary>Edit listing</summary><form data-form="listing" data-id="${a.id}"><input name="title" value="${esc(a.title)}" aria-label="Title" required><textarea name="description" aria-label="Description">${esc(a.description)}</textarea><select name="category" aria-label="Category">${CATS.map(c=>`<option ${c===a.category?'selected':''}>${c}</option>`).join('')}</select><select name="type" aria-label="Type">${['Digital','Physical'].map(c=>`<option ${c===a.type?'selected':''}>${c}</option>`).join('')}</select><input name="price" type="number" min="1" step="1" value="${a.price}" aria-label="Price" required><button>Save changes</button></form></details><button class="alt" data-del="${a.id}">Delete my artwork</button>`:`<form class="box" data-form="order" data-id="${a.id}"><h3>Request this artwork</h3><p class="muted">No payment now. The artist will see these details.</p><input name="buyer_name" placeholder="Your name" maxlength="80" required><input name="contact" value="${esc(user.email)}" placeholder="Email or phone" maxlength="120" required>${a.type==='Physical'?'<textarea name="address" placeholder="Shipping address" maxlength="400" required></textarea>':''}<button>Send request</button></form>`}</div>`;
+    ${user.id===a.artist_id?`${a.type==='Digital'?`<form class="box" data-form="original" data-id="${a.id}"><h3>Original file</h3><p class="muted">${a.original_path?'Added. Choose a file to replace it.':'Not added yet. Paid buyers download this file.'}</p><input name="file" type="file" accept="image/*,.zip,.pdf,.psd" required><button>Upload original</button></form>`:''}<details><summary>Edit listing</summary><form data-form="listing" data-id="${a.id}"><input name="title" value="${esc(a.title)}" aria-label="Title" required><textarea name="description" aria-label="Description">${esc(a.description)}</textarea><select name="category" aria-label="Category">${CATS.map(c=>`<option ${c===a.category?'selected':''}>${c}</option>`).join('')}</select><select name="type" aria-label="Type">${['Digital','Physical'].map(c=>`<option ${c===a.type?'selected':''}>${c}</option>`).join('')}</select><input name="price" type="number" min="1" step="1" value="${a.price}" aria-label="Price" required><button>Save changes</button></form></details><button class="alt" data-del="${a.id}">Delete my artwork</button>`:`<form class="box" data-form="order" data-id="${a.id}"><h3>Request this artwork</h3><p class="muted">No payment now. The artist will see these details.</p><input name="buyer_name" placeholder="Your name" maxlength="80" required><input name="contact" value="${esc(user.email)}" placeholder="Email or phone" maxlength="120" required>${a.type==='Physical'?'<textarea name="address" placeholder="Shipping address" maxlength="400" required></textarea>':''}<button>Send request</button></form>`}</div>`;
   }
   if(route==='artist'){
     const [{data:p},{data:art}]=await Promise.all([db.from('artists').select('*').eq('id',id).maybeSingle(),live().eq('artist_id',id)]);
@@ -91,10 +91,10 @@ async function view(route,id){
     return `<div class="stack"><h2>Saved</h2>${wall((data||[]).map(f=>f.artworks).filter(a=>a&&!a.removed),'Nothing saved yet.')}</div>`;
   }
   if(route==='orders'){
-    const {data,error}=await db.from('orders').select('*').order('created_at',{ascending:false});
+    const {data,error}=await db.from('orders').select('*, artworks(type,original_path)').order('created_at',{ascending:false});
     if(error)return '<p>Could not load orders.</p>';
     const got=data.filter(o=>o.artist_id===user.id),sent=data.filter(o=>o.buyer_id===user.id);
-    return `<div class="stack"><h2>Orders</h2>${got.length?'<h3>Requests for your art</h3>':''}${got.map(o=>`<div class="box"><h3>${esc(o.title)}</h3><p>${money(o.price)}, you get ${money(o.price-Math.round(o.price*.1))} after 10% commission</p><p>${esc(o.buyer_name)} · ${esc(o.contact)}</p><p>${esc(o.address)}</p><p class="muted">${o.paid_at?'Paid (test)':o.status}</p>${o.status==='Pending'?`<button data-order="${o.id}" data-status="Accepted">Accept</button> <button class="alt" data-order="${o.id}" data-status="Declined">Decline</button>`:''}</div>`).join('')}<h3>Your requests</h3>${sent.map(o=>`<div class="box"><h3>${esc(o.title)}</h3><p>${money(o.price)} · ${o.paid_at?'Paid (test)':o.status}</p>${o.status==='Accepted'&&!o.paid_at?`<button data-pay="${o.id}">Pay (test)</button>`:''}</div>`).join('')||'<p class="muted">No requests yet.</p>'}</div>`;
+    return `<div class="stack"><h2>Orders</h2>${got.length?'<h3>Requests for your art</h3>':''}${got.map(o=>`<div class="box"><h3>${esc(o.title)}</h3><p>${money(o.price)}, you get ${money(o.price-Math.round(o.price*.1))} after 10% commission</p><p>${esc(o.buyer_name)} · ${esc(o.contact)}</p><p>${esc(o.address)}</p><p class="muted">${o.paid_at?'Paid (test)':o.status}</p>${o.status==='Pending'?`<button data-order="${o.id}" data-status="Accepted">Accept</button> <button class="alt" data-order="${o.id}" data-status="Declined">Decline</button>`:''}</div>`).join('')}<h3>Your requests</h3>${sent.map(o=>`<div class="box"><h3>${esc(o.title)}</h3><p>${money(o.price)} · ${o.paid_at?'Paid (test)':o.status}</p>${o.status==='Accepted'&&!o.paid_at?`<button data-pay="${o.id}">Pay (test)</button>`:''}${o.paid_at&&o.artworks?.type==='Digital'?(o.artworks.original_path?`<button data-download="${esc(o.artworks.original_path)}">Download</button>`:'<p class="muted">The artist has not added the file yet.</p>'):''}</div>`).join('')||'<p class="muted">No requests yet.</p>'}</div>`;
   }
   if(route==='upload'||route==='profile'){
     const {data:me,error}=await db.from('artists').select('*').eq('id',user.id).maybeSingle();
@@ -163,6 +163,14 @@ document.addEventListener('submit',async e=>{
       if(avatar?.size){p.avatar_path=`${user.id}/avatar-${Date.now()}.jpg`;check(await db.storage.from('previews').upload(p.avatar_path,await shrink(avatar),{contentType:'image/jpeg'}))}
       check(await db.from('artists').update(p).eq('id',user.id));say('Profile updated.');await render()}
     if(kind==='listing'){check(await db.from('artworks').update({...v,price:Number(v.price)}).eq('id',f.dataset.id));say('Listing updated.');await render()}
+    if(kind==='original'){
+      const file=v.file,ext=file.name.split('.').pop().toLowerCase().replace(/[^a-z0-9]/g,'');
+      if(file.size>20*1024*1024)throw new Error('Choose a file under 20 MB.');
+      const path=`${user.id}/${f.dataset.id}-${Date.now()}.${ext}`;
+      check(await db.storage.from('originals').upload(path,file));
+      check(await db.from('artworks').update({original_path:path}).eq('id',f.dataset.id));
+      say('Original file added.');await render();
+    }
     if(kind==='order'){
       check(await db.from('orders').insert({artwork_id:Number(f.dataset.id),buyer_name:v.buyer_name,contact:v.contact,address:v.address||null}));
       say('Request sent.');location.hash='orders';
@@ -170,15 +178,15 @@ document.addEventListener('submit',async e=>{
     if(kind==='upload'){
       const path=`${user.id}/${Date.now()}.jpg`;
       check(await db.storage.from('previews').upload(path,await shrink(v.image),{contentType:'image/jpeg'}));
-      check(await db.from('artworks').insert({artist_id:user.id,title:v.title,description:v.description,category:v.category,type:v.type,price:Number(v.price),image_path:path}));
-      say('Artwork published.');location.hash='explore';
+      const made=check(await db.from('artworks').insert({artist_id:user.id,title:v.title,description:v.description,category:v.category,type:v.type,price:Number(v.price),image_path:path}).select('id').single());
+      say(v.type==='Digital'?'Published. Now add the original file below.':'Artwork published.');location.hash=v.type==='Digital'?'art-'+made.id:'explore';
     }
   }catch(err){say(err.message)}
   btn.disabled=false;
 });
 
 document.addEventListener('click',async e=>{
-  const t=e.target.closest('[data-forgot],[data-logout],[data-fav],[data-del],[data-order],[data-share],[data-follow],[data-pay]');
+  const t=e.target.closest('[data-forgot],[data-logout],[data-fav],[data-del],[data-order],[data-share],[data-follow],[data-pay],[data-download]');
   if(!t)return;
   e.preventDefault();
   const d=t.dataset;
@@ -195,10 +203,11 @@ document.addEventListener('click',async e=>{
       return;
     }
     if(d.follow)check(d.on?await db.from('follows').delete().eq('artist_id',d.follow).eq('follower_id',user.id):await db.from('follows').insert({artist_id:d.follow}));
+    if(d.download){location.href=check(await db.storage.from('originals').createSignedUrl(d.download,60,{download:true})).signedUrl;return}
     if(d.pay)return await pay(Number(d.pay));
     if(d.fav)check(d.saved?await db.from('favourites').delete().eq('artwork_id',d.fav):await db.from('favourites').insert({artwork_id:Number(d.fav)}));
     if(d.order)check(await db.from('orders').update({status:d.status}).eq('id',d.order));
-    if(d.del){check(await db.from('artworks').delete().eq('id',d.del));say('Deleted.');location.hash='explore';return}
+    if(d.del){if(!check(await db.from('artworks').delete().eq('id',d.del).select('id')).length)return say('Sold artwork cannot be deleted.');say('Deleted.');location.hash='explore';return}
     await render();
   }catch(err){say(err.message)}
 });
