@@ -21,6 +21,7 @@ button.alt{background:#2a2a27;color:#eeeae0}button:active{transform:scale(.97)}b
 nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-around;background:#1c1c1a;padding:16px 4px calc(16px + env(safe-area-inset-bottom,0px));font-size:13px}nav a{text-decoration:none;color:#9d998f}nav a.on{color:#eeeae0;font-weight:600}
 #msg:not(:empty){position:fixed;top:8px;left:16px;right:16px;background:#eeeae0;color:#121211;padding:12px 16px;border-radius:12px;z-index:9}
 [hidden]{display:none!important}
+.face{display:inline-flex;align-items:center;justify-content:center;width:96px;height:96px;border-radius:50%;object-fit:cover;background:#2a2a27;font:36px "Noto Serif",serif}
 body.in::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(#121211c7,#121211c7),url(bg.jpg) center/cover}
 .sky{position:fixed;inset:-24px;z-index:-1;pointer-events:none;background:url(hero.jpg) 46% 30%/cover;filter:blur(6px)}
 .sky::after{content:"";position:absolute;inset:0;background:linear-gradient(#0000 40%,#000c 85%)}
@@ -50,9 +51,10 @@ const pin=a=>`<a class="pin" href="#art-${a.id}">${a.image_path?`<img src="${esc
 const wall=(list,empty)=>list.length?`<div class="wall">${list.map(pin).join('')}</div>`:`<p class="muted">${empty}</p>`;
 const live=()=>db.from('artworks').select('*, artists(name)').eq('removed',false).order('created_at',{ascending:false});
 const profileFields=p=>`<input name="name" value="${esc(p.name)}" placeholder="Name" required><input name="username" value="${esc(p.username)}" placeholder="Username" required><input name="location" value="${esc(p.location)}" placeholder="Location"><textarea name="bio" placeholder="About you">${esc(p.bio)}</textarea>`;
+const face=p=>p.avatar_path?`<img class="face" src="${esc(url(p.avatar_path))}" alt="">`:`<span class="face">${esc((p.name||'?')[0].toUpperCase())}</span>`;
 const legalLinks='<p class="center muted"><a href="#privacy">Privacy</a> · <a href="#terms">Terms</a></p>';
 const LEGAL={
-privacy:['Privacy policy','ARTVERSE is an early test marketplace. Last updated 2 January 2027.','We collect your email, password (handled by our login provider), profile details, uploaded artwork, saved items and order requests, including contact details and shipping address.','Artist profiles and artwork are public. When you send an order request, that artist sees your name, contact details and address.','We use Supabase (data stored in Western Europe), GitHub Pages (hosting) and Google (email). Fonts and code also load from Google Fonts and jsDelivr. Your browser stores your login.','We use your data to run the site and do not sell it. To see, correct or delete your data, email artverse099@gmail.com. We keep it until you ask us to delete it or the test ends.'],
+privacy:['Privacy policy','ARTVERSE is an early test marketplace. Last updated 2 January 2027.','We collect your email, password (handled by our login provider), profile details, uploaded artwork, saved items, who you follow (the artist can see this) and order requests, including contact details and shipping address.','Artist profiles and artwork are public. When you send an order request, that artist sees your name, contact details and address.','We use Supabase (data stored in Western Europe), GitHub Pages (hosting) and Google (email). Fonts and code also load from Google Fonts and jsDelivr. Your browser stores your login.','We use your data to run the site and do not sell it. To see, correct or delete your data, email artverse099@gmail.com. We keep it until you ask us to delete it or the test ends.'],
 terms:['Terms and conditions','ARTVERSE is a test version. Features may change or stop. You must be 18 or older to create an account.','Upload only work you made or have permission to sell. You keep your copyright, and allow ARTVERSE to display your work on the site.','Do not upload illegal, hateful, sexual or stolen content. We may remove content or suspend accounts.','Order requests are not purchases. No payment is taken on this site. Payment, delivery and refunds are not yet handled by ARTVERSE.','A 10% commission is planned once payments start. Nothing is charged during testing.','Public preview images can be copied by others, so do not upload your full-quality originals. Questions: artverse099@gmail.com.']};
 
 function showWall(){
@@ -80,7 +82,9 @@ async function view(route,id){
   if(route==='artist'){
     const [{data:p},{data:art}]=await Promise.all([db.from('artists').select('*').eq('id',id).maybeSingle(),live().eq('artist_id',id)]);
     if(!p)return '<p>Artist not found.</p>';
-    return `<div class="stack"><div class="center"><h2>${esc(p.name)}</h2><p class="muted">@${esc(p.username)} · ${esc(p.location)}</p><p>${esc(p.bio)}</p></div>${wall(art||[],'No artwork yet.')}</div>`;
+    const [{data:count},{data:mineF}]=await Promise.all([db.rpc('follower_count',{artist:id}),db.from('follows').select('artist_id').eq('artist_id',id).eq('follower_id',user.id)]);
+    const follow=user.id===p.id?'':`<button data-follow="${p.id}" data-on="${mineF?.length?1:''}" class="${mineF?.length?'alt':''}">${mineF?.length?'Following':'Follow'}</button>`;
+    return `<div class="stack"><div class="center">${face(p)}<h2>${esc(p.name)}</h2><p><b>${count??0}</b> followers · <b>${art?.length||0}</b> artworks</p>${follow}<p class="muted">@${esc(p.username)} · ${esc(p.location)}</p><p>${esc(p.bio)}</p></div>${wall(art||[],'No artwork yet.')}</div>`;
   }
   if(route==='saved'){
     const {data}=await db.from('favourites').select('artworks(*)');
@@ -98,7 +102,8 @@ async function view(route,id){
     const out=`<button class="alt" data-logout>Log out</button>${legalLinks}`;
     if(!me)return `<div class="stack"><h2>${route==='upload'?'Set up your artist profile to upload':'Your profile'}</h2><p class="muted">${esc(user.email)}</p><form data-form="create">${profileFields({})}<button>Create artist profile</button></form>${out}</div>`;
     if(route==='upload')return `<div class="stack"><h2>Upload artwork</h2><form data-form="upload"><input name="image" type="file" accept="image/*" required><input name="title" placeholder="Title" required><textarea name="description" placeholder="Description"></textarea><select name="category" aria-label="Category">${options(CATS)}</select><select name="type" aria-label="Type">${options(['Digital','Physical'])}</select><input name="price" type="number" min="1" step="1" placeholder="Price (₹)" required><button>Publish</button></form></div>`;
-    return `<div class="stack"><h2>${esc(me.name)}</h2><p class="muted">${esc(user.email)}</p><a href="#artist-${me.id}">View my public page</a><details><summary>Edit profile</summary><form data-form="edit">${profileFields(me)}<button>Save changes</button></form></details>${out}</div>`;
+    const {data:fans}=await db.rpc('follower_count',{artist:user.id});
+    return `<div class="stack"><div class="center">${face(me)}<h2>${esc(me.name)}</h2><p><b>${fans??0}</b> followers</p></div><p class="muted">${esc(user.email)}</p><a href="#artist-${me.id}">View my public page</a><details><summary>Edit profile</summary><form data-form="edit"><label>Profile picture<input name="avatar" type="file" accept="image/*"></label>${profileFields(me)}<button>Save changes</button></form></details>${out}</div>`;
   }
   const {data,error}=await live().limit(60);
   if(error)return '<p>Could not load artwork.</p>';
@@ -143,7 +148,10 @@ document.addEventListener('submit',async e=>{
     }
     if(kind==='newpass'){check(await db.auth.updateUser({password:v.password}));recovering=false;say('Password changed.');await render()}
     if(kind==='create'){check(await db.from('artists').insert({id:user.id,...v}));say('Profile created.');await render()}
-    if(kind==='edit'){check(await db.from('artists').update(v).eq('id',user.id));say('Profile updated.');await render()}
+    if(kind==='edit'){
+      const {avatar,...p}=v;
+      if(avatar?.size){p.avatar_path=`${user.id}/avatar-${Date.now()}.jpg`;check(await db.storage.from('previews').upload(p.avatar_path,await shrink(avatar),{contentType:'image/jpeg'}))}
+      check(await db.from('artists').update(p).eq('id',user.id));say('Profile updated.');await render()}
     if(kind==='listing'){check(await db.from('artworks').update({...v,price:Number(v.price)}).eq('id',f.dataset.id));say('Listing updated.');await render()}
     if(kind==='order'){
       check(await db.from('orders').insert({artwork_id:Number(f.dataset.id),buyer_name:v.buyer_name,contact:v.contact,address:v.address||null}));
@@ -160,7 +168,7 @@ document.addEventListener('submit',async e=>{
 });
 
 document.addEventListener('click',async e=>{
-  const t=e.target.closest('[data-forgot],[data-logout],[data-fav],[data-del],[data-order],[data-share]');
+  const t=e.target.closest('[data-forgot],[data-logout],[data-fav],[data-del],[data-order],[data-share],[data-follow]');
   if(!t)return;
   e.preventDefault();
   const d=t.dataset;
@@ -176,6 +184,7 @@ document.addEventListener('click',async e=>{
       else{await navigator.clipboard.writeText(location.href);say('Link copied.')}
       return;
     }
+    if(d.follow)check(d.on?await db.from('follows').delete().eq('artist_id',d.follow).eq('follower_id',user.id):await db.from('follows').insert({artist_id:d.follow}));
     if(d.fav)check(d.saved?await db.from('favourites').delete().eq('artwork_id',d.fav):await db.from('favourites').insert({artwork_id:Number(d.fav)}));
     if(d.order)check(await db.from('orders').update({status:d.status}).eq('id',d.order));
     if(d.del){check(await db.from('artworks').delete().eq('id',d.del));say('Deleted.');location.hash='explore';return}
