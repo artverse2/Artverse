@@ -25,6 +25,13 @@ body.in::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-g
 .sky{position:fixed;inset:-24px;z-index:-1;pointer-events:none;background:url(hero.jpg) 46% 30%/cover;filter:blur(6px)}
 .sky::after{content:"";position:absolute;inset:0;background:linear-gradient(#0000 40%,#000c 85%)}
 .quote{display:block;min-height:30vh;padding-top:18vh;quotes:none;font:italic 28px/1.4 'Noto Serif',serif;text-align:center;text-shadow:0 2px 16px #000}
+@media(prefers-reduced-motion:no-preference){
+.intro .sky{animation:focus 2.2s ease-out both}
+.intro .stack>:not(.sky){animation:rise .9s ease-out both;animation-delay:1s}
+.intro .stack>.quote{animation-delay:1.4s}
+.intro .stack>form,.intro .stack>p{animation-delay:1.9s}
+@keyframes focus{from{filter:blur(28px) brightness(.3);transform:scale(1.15)}}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}}}
 </style></head><body>
 <div id="msg" role="status"></div><main id="app" class="center muted">Loading…</main><nav id="nav" hidden></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -36,7 +43,7 @@ const money=n=>'₹'+n.toLocaleString('en-IN');
 const here=()=>location.href.split('#')[0];
 const CATS=['Digital Art','Paintings','Illustrations','Anime Art','Photography','Character Design','Abstract Art','Traditional Art'];
 const url=p=>db.storage.from('previews').getPublicUrl(p).data.publicUrl;
-let user=null,recovering=false,turn=0,works=[],query='',cat='',timer;
+let introDone=false,user=null,recovering=false,turn=0,works=[],query='',cat='',timer;
 function say(m){$('#msg').textContent=m;clearTimeout(timer);timer=setTimeout(()=>$('#msg').textContent='',5000)}
 const options=list=>list.map(c=>`<option>${c}</option>`).join('');
 const pin=a=>`<a class="pin" href="#art-${a.id}">${a.image_path?`<img src="${esc(url(a.image_path))}" alt="${esc(a.title)}" loading="lazy">`:''}<b>${esc(a.title)}</b><br><span class="muted">${money(a.price)}</span></a>`;
@@ -108,6 +115,7 @@ async function render(){
   const app=$('#app'),inside=user&&!recovering;
   app.className=inside&&(route==='explore'||route==='artist'||route==='saved')?'':'narrow';
   app.innerHTML=html;
+  if($('.sky')&&!introDone){introDone=true;document.body.classList.add('intro');setTimeout(()=>document.body.classList.remove('intro'),3000)}
   if($('#wall')){$('#cat').value=cat;showWall()}
   $('#nav').hidden=!inside;
   document.body.classList.toggle('in',!!inside);
