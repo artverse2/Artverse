@@ -55,7 +55,7 @@ const face=p=>p.avatar_path?`<img class="face" src="${esc(url(p.avatar_path))}" 
 const legalLinks='<p class="center muted"><a href="#privacy">Privacy</a> · <a href="#terms">Terms</a></p>';
 const LEGAL={
 privacy:['Privacy policy','ARTVERSE is an early test marketplace. Last updated 2 January 2027.','We collect your email, password (handled by our login provider), profile details, uploaded artwork, saved items, who you follow (the artist can see this) and order requests, including contact details and shipping address.','Artist profiles and artwork are public. When you send an order request, that artist sees your name, contact details and address.','We use Supabase (data stored in Western Europe), GitHub Pages (hosting) Google (email) and Razorpay (payments, currently test mode). Fonts and code also load from Google Fonts and jsDelivr. Your browser stores your login.','We use your data to run the site and do not sell it. To see, correct or delete your data, email artverse099@gmail.com. We keep it until you ask us to delete it or the test ends.'],
-terms:['Terms and conditions','ARTVERSE is a test version. Features may change or stop. You must be 18 or older to create an account.','Upload only work you made or have permission to sell. You keep your copyright, and allow ARTVERSE to display your work on the site.','Do not upload illegal, hateful, sexual or stolen content. We may remove content or suspend accounts.','Payments are currently in test mode, so no real money is taken. A test payment is not a purchase. Digital files can be downloaded after payment. Shipping and refunds are not yet handled by ARTVERSE.','A 10% commission is planned once payments start. Nothing is charged during testing.','Public preview images can be copied by others, so do not upload your full-quality originals. Questions: artverse099@gmail.com.']};
+terms:['Terms and conditions','ARTVERSE is a test version. Features may change or stop. You must be 18 or older to create an account.','Upload only work you made or have permission to sell. You keep your copyright, and allow ARTVERSE to display your work on the site.','Do not upload illegal, hateful, sexual or stolen content. We may remove content or suspend accounts.','Payments are currently in test mode, so no real money is taken. A test payment is not a purchase. Digital files can be downloaded after payment. Artists ship physical work themselves. Refunds are not yet handled by ARTVERSE.','A 10% commission is planned once payments start. Nothing is charged during testing.','Public preview images can be copied by others, so do not upload your full-quality originals. Questions: artverse099@gmail.com.']};
 
 function showWall(){
   const q=query.toLowerCase();
@@ -94,7 +94,7 @@ async function view(route,id){
     const {data,error}=await db.from('orders').select('*, artworks(type,original_path)').order('created_at',{ascending:false});
     if(error)return '<p>Could not load orders.</p>';
     const got=data.filter(o=>o.artist_id===user.id),sent=data.filter(o=>o.buyer_id===user.id);
-    return `<div class="stack"><h2>Orders</h2>${got.length?'<h3>Requests for your art</h3>':''}${got.map(o=>`<div class="box"><h3>${esc(o.title)}</h3><p>${money(o.price)}, you get ${money(o.price-Math.round(o.price*.1))} after 10% commission</p><p>${esc(o.buyer_name)} · ${esc(o.contact)}</p><p>${esc(o.address)}</p><p class="muted">${o.paid_at?'Paid (test)':o.status}</p>${o.status==='Pending'?`<button data-order="${o.id}" data-status="Accepted">Accept</button> <button class="alt" data-order="${o.id}" data-status="Declined">Decline</button>`:''}</div>`).join('')}<h3>Your requests</h3>${sent.map(o=>`<div class="box"><h3>${esc(o.title)}</h3><p>${money(o.price)} · ${o.paid_at?'Paid (test)':o.status}</p>${o.status==='Accepted'&&!o.paid_at?`<button data-pay="${o.id}">Pay (test)</button>`:''}${o.paid_at&&o.artworks?.type==='Digital'?(o.artworks.original_path?`<button data-download="${esc(o.artworks.original_path)}">Download</button>`:'<p class="muted">The artist has not added the file yet.</p>'):''}</div>`).join('')||'<p class="muted">No requests yet.</p>'}</div>`;
+    return `<div class="stack"><h2>Orders</h2>${got.length?'<h3>Requests for your art</h3>':''}${got.map(o=>`<div class="box"><h3>${esc(o.title)}</h3><p>${money(o.price)}, you get ${money(o.price-Math.round(o.price*.1))} after 10% commission</p><p>${esc(o.buyer_name)} · ${esc(o.contact)}</p><p>${esc(o.address)}</p><p class="muted">${state(o)}</p>${o.paid_at&&!o.shipped_at&&o.artworks?.type==='Physical'?`<form data-form="ship" data-id="${o.id}"><input name="tracking" placeholder="Courier and tracking number (optional)" maxlength="100"><button>Mark as shipped</button></form>`:''}${o.status==='Pending'?`<button data-order="${o.id}" data-status="Accepted">Accept</button> <button class="alt" data-order="${o.id}" data-status="Declined">Decline</button>`:''}</div>`).join('')}<h3>Your requests</h3>${sent.map(o=>`<div class="box"><h3>${esc(o.title)}</h3><p>${money(o.price)} · ${state(o)}</p>${o.status==='Accepted'&&!o.paid_at?`<button data-pay="${o.id}">Pay (test)</button>`:''}${o.paid_at&&o.artworks?.type==='Digital'?(o.artworks.original_path?`<button data-download="${esc(o.artworks.original_path)}">Download</button>`:'<p class="muted">The artist has not added the file yet.</p>'):''}</div>`).join('')||'<p class="muted">No requests yet.</p>'}</div>`;
   }
   if(route==='upload'||route==='profile'){
     const {data:me,error}=await db.from('artists').select('*').eq('id',user.id).maybeSingle();
@@ -144,6 +144,7 @@ async function pay(id){
       catch(err){say(err.message)}
     }}).open();
 }
+const state=o=>o.shipped_at?'Shipped'+(o.tracking?' · Tracking: '+esc(o.tracking):''):o.paid_at?'Paid (test)':o.status;
 const check=r=>{if(r.error)throw new Error(r.error.code==='23505'?'That already exists. Try a different username, or check Orders.':r.error.message);return r.data};
 
 document.addEventListener('submit',async e=>{
@@ -170,6 +171,10 @@ document.addEventListener('submit',async e=>{
       check(await db.storage.from('originals').upload(path,file));
       check(await db.from('artworks').update({original_path:path}).eq('id',f.dataset.id));
       say('Original file added.');await render();
+    }
+    if(kind==='ship'){
+      if(!check(await db.rpc('mark_shipped',{order_id:Number(f.dataset.id),note:v.tracking})))throw new Error('This order cannot be shipped.');
+      say('Marked as shipped.');await render();
     }
     if(kind==='order'){
       check(await db.from('orders').insert({artwork_id:Number(f.dataset.id),buyer_name:v.buyer_name,contact:v.contact,address:v.address||null}));
