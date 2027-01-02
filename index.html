@@ -141,7 +141,10 @@ async function pay(id){
   new Razorpay({key:o.key,amount:o.amount,currency:'INR',order_id:o.order_id,name:'ARTVERSE',description:'Test payment',prefill:{email:user.email},
     handler:async r=>{
       try{await call({action:'verify',id,payment_id:r.razorpay_payment_id,signature:r.razorpay_signature});say('Test payment successful.');await render()}
-      catch(err){say(err.message)}
+      catch(err){
+        const {data}=await db.from('orders').select('paid_at').eq('id',id).maybeSingle();
+        if(data?.paid_at){say('Test payment successful.');await render()}else say(err.message);
+      }
     }}).open();
 }
 const state=o=>o.shipped_at?'Shipped'+(o.tracking?' · Tracking: '+esc(o.tracking):''):o.paid_at?'Paid (test)':o.status;
