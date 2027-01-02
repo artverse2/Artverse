@@ -55,7 +55,7 @@ function detail(){
   if(p)artistPage(p[1]);
   if(!m)return;
   const a=works.find(w=>w.id==m[1])||favs.get(Number(m[1]));
-  box.innerHTML='<p><a href="#">← Back to gallery</a></p>'+(a?`${a.image_path?`<img src="${esc(url(a.image_path))}" alt="${esc(a.title)}">`:''}<h2>${esc(a.title)}</h2><p>By <a href="#artist-${a.artist_id}">${esc(a.artists?.name)}</a></p><p>${esc(a.artists?.bio)}</p><p>${esc(a.category)} · ${a.type==='Physical'?'Physical artwork, shipped':'Digital artwork'}</p><p>${esc(a.description)}</p><h2>₹${a.price.toLocaleString('en-IN')}</h2><p>Online buying is coming soon.</p><button data-fav="${a.id}">${favs.has(a.id)?'Remove from saved':'Save to favourites'}</button>`:'<p>Artwork not found.</p>');
+  box.innerHTML='<p><a href="#">← Back to gallery</a></p>'+(a?`${a.image_path?`<img src="${esc(url(a.image_path))}" alt="${esc(a.title)}">`:''}<h2>${esc(a.title)}</h2><p>By <a href="#artist-${a.artist_id}">${esc(a.artists?.name)}</a></p><p>${esc(a.artists?.bio)}</p><p>${esc(a.category)} · ${a.type==='Physical'?'Physical artwork, shipped':'Digital artwork'}</p><p>${esc(a.description)}</p><h2>₹${a.price.toLocaleString('en-IN')}</h2>${!user?'<p><a href="#account">Log in to request this artwork</a></p>':user.id===a.artist_id?'<p>This is your artwork.</p>':`<form id="order" data-id="${a.id}"><h3>Request this artwork</h3><p>No payment now. The artist will see these details.</p><input name="buyer_name" placeholder="Your name" required maxlength="80"><input name="contact" value="${esc(user.email)}" placeholder="Email or phone" required maxlength="120">${a.type==='Physical'?'<textarea name="address" placeholder="Shipping address" required maxlength="400"></textarea>':''}<button>Send request</button></form>`}<button data-fav="${a.id}">${favs.has(a.id)?'Remove from saved':'Save to favourites'}</button>`:'<p>Artwork not found.</p>');
 }
 addEventListener('hashchange',()=>{detail();const t=document.getElementById(location.hash.slice(1));if(t)t.scrollIntoView();else scrollTo(0,0)});
 $('#tiles').innerHTML=CATS.map(c=>`<button class="tile" data-cat="${c}">${c} →</button>`).join('');
@@ -90,13 +90,17 @@ async function account(){
   }
   const {data:me,error}=await db.from('artists').select('*').eq('id',user.id).maybeSingle();
   if(error){say(error.message);return}
-  if(!me&&user.user_metadata.role==='buyer'){box.innerHTML='<h2>Your account</h2>'+saved;return}
+  const {data:orders}=await db.from('orders').select('*').order('created_at',{ascending:false});
+  const money=n=>'₹'+n.toLocaleString('en-IN');
+  const sent=`<h2>My requests</h2>${(orders||[]).filter(o=>o.buyer_id===user.id).map(o=>`<div class="card"><h3>${esc(o.title)}</h3><p>${money(o.price)} · ${o.status}</p></div>`).join('')||'<p>No requests yet.</p>'}`;
+  const received=`<h2>Order requests</h2>${(orders||[]).filter(o=>o.artist_id===user.id).map(o=>`<div class="card"><h3>${esc(o.title)}</h3><p>${money(o.price)} · You get ${money(o.price-Math.round(o.price*.1))} after 10% commission</p><p>${esc(o.buyer_name)} · ${esc(o.contact)}</p><p>${esc(o.address)}</p><p>${o.status}</p>${o.status==='Pending'?`<button data-order="${o.id}" data-status="Accepted">Accept</button> <button data-order="${o.id}" data-status="Declined">Decline</button>`:''}</div>`).join('')||'<p>No requests yet.</p>'}`;
+  if(!me&&user.user_metadata.role==='buyer'){box.innerHTML='<h2>Your account</h2>'+sent+saved;return}
   if(!me){
     box.innerHTML=`<h2>Create your artist profile</h2><form id="profile"><input name="name" placeholder="Name" required><input name="username" placeholder="Username" required><input name="location" placeholder="Location"><textarea name="bio" placeholder="Biography"></textarea><button>Save profile</button></form>`;
     return;
   }
   const {data:mine}=await db.from('artworks').select('*').eq('artist_id',user.id).eq('removed',false);
-  box.innerHTML=`<h2>${esc(me.name)}’s studio</h2><p><a href="#artist-${me.id}">View my public page</a></p><details><summary>Edit profile</summary><form id="edit"><input name="name" value="${esc(me.name)}" placeholder="Name" required><input name="username" value="${esc(me.username)}" placeholder="Username" required><input name="location" value="${esc(me.location)}" placeholder="Location"><textarea name="bio" placeholder="Biography">${esc(me.bio)}</textarea><button>Save changes</button></form></details><form id="upload"><input name="image" type="file" accept="image/*" required><input name="title" placeholder="Title" required><textarea name="description" placeholder="Description"></textarea><select name="category">${CATS.map(c=>`<option>${c}</option>`).join('')}</select><select name="type" aria-label="Type"><option>Digital</option><option>Physical</option></select><input name="price" type="number" min="1" step="1" placeholder="Price (₹)" required><button>Upload artwork</button></form><div class="grid">${(mine||[]).map(a=>card(a,true)).join('')}</div>${saved}`;
+  box.innerHTML=`<h2>${esc(me.name)}’s studio</h2><p><a href="#artist-${me.id}">View my public page</a></p><details><summary>Edit profile</summary><form id="edit"><input name="name" value="${esc(me.name)}" placeholder="Name" required><input name="username" value="${esc(me.username)}" placeholder="Username" required><input name="location" value="${esc(me.location)}" placeholder="Location"><textarea name="bio" placeholder="Biography">${esc(me.bio)}</textarea><button>Save changes</button></form></details><form id="upload"><input name="image" type="file" accept="image/*" required><input name="title" placeholder="Title" required><textarea name="description" placeholder="Description"></textarea><select name="category">${CATS.map(c=>`<option>${c}</option>`).join('')}</select><select name="type" aria-label="Type"><option>Digital</option><option>Physical</option></select><input name="price" type="number" min="1" step="1" placeholder="Price (₹)" required><button>Upload artwork</button></form><div class="grid">${(mine||[]).map(a=>card(a,true)).join('')}</div>${received}${sent}${saved}`;
 }
 
 const shrink=file=>new Promise((ok,no)=>{
@@ -127,6 +131,11 @@ document.addEventListener('submit',async e=>{
       if(error)throw new Error(error.code=='23505'?'That username is taken.':error.message);
       say('Profile updated.');await account();await gallery();
     }
+    if(f.id=='order'){
+      const {error}=await db.from('orders').insert({artwork_id:Number(f.dataset.id),buyer_name:v.buyer_name,contact:v.contact,address:v.address||null});
+      if(error)throw new Error(error.code=='23505'?'You already sent a request for this artwork.':error.message);
+      say('Request sent. Check Account for the reply.');f.reset();await account();
+    }
     if(f.id=='upload'){
       const path=`${user.id}/${Date.now()}.jpg`;
       const up=await db.storage.from('previews').upload(path,await shrink(v.image),{contentType:'image/jpeg'});
@@ -145,6 +154,11 @@ document.addEventListener('click',async e=>{
     if(!user){say('Log in to save artwork.');location.hash='account';return}
     const {error}=favs.has(fav)?await db.from('favourites').delete().eq('artwork_id',fav):await db.from('favourites').insert({artwork_id:fav});
     say(error?error.message:'Favourites updated.');await account();
+  }
+  const {order,status}=e.target.dataset;
+  if(order){
+    const {error}=await db.from('orders').update({status}).eq('id',order);
+    say(error?error.message:'Request '+status.toLowerCase()+'.');await account();
   }
   const id=e.target.dataset.del;
   if(id){
